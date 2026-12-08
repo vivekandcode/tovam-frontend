@@ -50,7 +50,7 @@ export function AppShell() {
 
   return (
     <div className="min-h-screen bg-bg text-text">
-      <div className="mx-auto flex min-h-screen max-w-7xl flex-col lg:flex-row">
+      <div className="flex min-h-screen w-full flex-col lg:flex-row">
         {/* Desktop Sidebar */}
         <aside className="hidden w-64 shrink-0 border-r border-border bg-surface p-5 lg:flex lg:flex-col">
           <div className="mb-8 flex items-center gap-3 px-2">
