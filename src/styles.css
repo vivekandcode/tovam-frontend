@@ -1,11 +1,141 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
+/*
+ * Centralized Design Theme Tokens (Tailwind CSS v4)
+ * Palette: Taupe, Grey Olive, Silver, Parchment, Powder Blush
+ */
+@theme {
+  /* Taupe */
+  --color-taupe-50: #f3f2f1;
+  --color-taupe-100: #e8e5e3;
+  --color-taupe-200: #d1cbc7;
+  --color-taupe-300: #b9b1ac;
+  --color-taupe-400: #a29790;
+  --color-taupe-500: #8b7e74;
+  --color-taupe-600: #6f645d;
+  --color-taupe-700: #534b46;
+  --color-taupe-800: #38322e;
+  --color-taupe-900: #1c1917;
+  --color-taupe-950: #131210;
+
+  /* Grey Olive */
+  --color-grey-olive-50: #f3f2f1;
+  --color-grey-olive-100: #e7e5e4;
+  --color-grey-olive-200: #cfcbc9;
+  --color-grey-olive-300: #b7b1ae;
+  --color-grey-olive-400: #9f9793;
+  --color-grey-olive-500: #877d78;
+  --color-grey-olive-600: #6c6460;
+  --color-grey-olive-700: #514b48;
+  --color-grey-olive-800: #363230;
+  --color-grey-olive-900: #1b1918;
+  --color-grey-olive-950: #131211;
+
+  /* Silver */
+  --color-silver-50: #f3f3f1;
+  --color-silver-100: #e8e6e3;
+  --color-silver-200: #d0cdc8;
+  --color-silver-300: #b9b4ac;
+  --color-silver-400: #a19b91;
+  --color-silver-500: #8a8275;
+  --color-silver-600: #6e685e;
+  --color-silver-700: #534e46;
+  --color-silver-800: #37342f;
+  --color-silver-900: #1c1a17;
+  --color-silver-950: #131210;
+
+  /* Parchment */
+  --color-parchment-50: #f5f4f0;
+  --color-parchment-100: #ebe9e0;
+  --color-parchment-200: #d7d3c1;
+  --color-parchment-300: #c3bda2;
+  --color-parchment-400: #aea784;
+  --color-parchment-500: #9a9165;
+  --color-parchment-600: #7b7451;
+  --color-parchment-700: #5d573c;
+  --color-parchment-800: #3e3a28;
+  --color-parchment-900: #1f1d14;
+  --color-parchment-950: #16140e;
+
+  /* Powder Blush */
+  --color-powder-blush-50: #f9efec;
+  --color-powder-blush-100: #f3dfd8;
+  --color-powder-blush-200: #e6beb2;
+  --color-powder-blush-300: #da9e8b;
+  --color-powder-blush-400: #cd7d65;
+  --color-powder-blush-500: #c15d3e;
+  --color-powder-blush-600: #9a4a32;
+  --color-powder-blush-700: #743825;
+  --color-powder-blush-800: #4d2519;
+  --color-powder-blush-900: #27130c;
+  --color-powder-blush-950: #1b0d09;
+}
+
+@theme inline {
+  --color-bg: var(--theme-bg);
+  --color-surface: var(--theme-surface);
+  --color-surface-card: var(--theme-surface-card);
+  --color-surface-input: var(--theme-surface-input);
+  --color-surface-elevated: var(--theme-surface-elevated);
+  --color-surface-hover: var(--theme-surface-hover);
+  --color-border: var(--theme-border);
+
+  --color-text: var(--theme-text);
+  --color-text-secondary: var(--theme-text-secondary);
+  --color-text-muted: var(--theme-text-muted);
+
+  --color-primary: var(--theme-primary);
+  --color-primary-hover: var(--theme-primary-hover);
+  --color-primary-soft: var(--theme-primary-soft);
+  --color-primary-subtle: var(--theme-primary-subtle);
+}
+
+/* Light Mode (Default) */
 :root {
+  --theme-bg: var(--color-parchment-50);
+  --theme-surface: #ffffff;
+  --theme-surface-card: #ffffff;
+  --theme-surface-input: #ffffff;
+  --theme-surface-elevated: var(--color-parchment-100);
+  --theme-surface-hover: var(--color-taupe-100);
+  --theme-border: var(--color-taupe-200);
+
+  --theme-text: var(--color-taupe-950);
+  --theme-text-secondary: var(--color-taupe-700);
+  --theme-text-muted: var(--color-taupe-500);
+
+  --theme-primary: var(--color-powder-blush-500);
+  --theme-primary-hover: var(--color-powder-blush-600);
+  --theme-primary-soft: var(--color-powder-blush-600);
+  --theme-primary-subtle: var(--color-powder-blush-700);
+
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  color: #e2e8f0;
-  background: #080f1d;
+  color: var(--theme-text);
+  background: var(--theme-bg);
   font-synthesis: none;
   text-rendering: optimizeLegibility;
+}
+
+/* Dark Mode */
+.dark {
+  --theme-bg: var(--color-taupe-950);
+  --theme-surface: var(--color-taupe-900);
+  --theme-surface-card: rgba(255, 255, 255, 0.04);
+  --theme-surface-input: var(--color-grey-olive-900);
+  --theme-surface-elevated: var(--color-taupe-800);
+  --theme-surface-hover: rgba(255, 255, 255, 0.06);
+  --theme-border: rgba(255, 255, 255, 0.1);
+
+  --theme-text: var(--color-parchment-100);
+  --theme-text-secondary: var(--color-taupe-300);
+  --theme-text-muted: var(--color-taupe-400);
+
+  --theme-primary: var(--color-powder-blush-500);
+  --theme-primary-hover: var(--color-powder-blush-400);
+  --theme-primary-soft: var(--color-powder-blush-300);
+  --theme-primary-subtle: var(--color-parchment-200);
 }
 
 * { box-sizing: border-box; }

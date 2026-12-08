@@ -3,9 +3,13 @@ import type { CreateTaskInput, Task, UpdateTaskInput } from '../../types/task';
 
 export const taskKeys = {
   all: ['tasks'] as const,
+  lists: () => [...taskKeys.all, 'list'] as const,
+  detail: (id: string) => [...taskKeys.all, 'detail', id] as const,
 };
 
 export const getTasks = () => apiRequest<Task[]>('/tasks');
+
+export const getTask = (id: string) => apiRequest<Task>(`/tasks/${id}`);
 
 export const createTask = (input: CreateTaskInput) =>
   apiRequest<Task>('/tasks', {

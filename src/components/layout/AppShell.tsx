@@ -1,0 +1,210 @@
+import { useEffect, useRef, useState } from 'react';
+import { NavLink, Outlet, useNavigate } from 'react-router';
+import {
+  Bell,
+  Bot,
+  Cpu,
+  LayoutDashboard,
+  ListTodo,
+  LogOut,
+  Menu,
+  ScrollText,
+  Sparkles,
+  User,
+  X,
+} from 'lucide-react';
+import { useCurrentUser, useLogout } from '../../features/auth/useAuth';
+import { Button, ThemeToggle } from '../common';
+
+const navItems = [
+  { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
+  { to: '/tasks', label: 'Tasks', icon: ListTodo, end: false },
+  { to: '/llms', label: 'LLMs', icon: Cpu, end: false },
+  { to: '/assistant', label: 'AI Assistant', icon: Bot, end: false },
+  { to: '/api-logs', label: 'API Logs', icon: ScrollText, end: false },
+  { to: '/reminders', label: 'Reminders', icon: Bell, end: false },
+];
+
+export function AppShell() {
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileMenuOpen, setProfileMenuOpen] = useState(false);
+  const profileMenuRef = useRef<HTMLDivElement>(null);
+  const navigate = useNavigate();
+  const currentUserQuery = useCurrentUser();
+  const logout = useLogout();
+  const user = currentUserQuery.data;
+
+  useEffect(() => {
+    if (!profileMenuOpen) return;
+    function handleClickOutside(event: MouseEvent) {
+      if (
+        profileMenuRef.current &&
+        !profileMenuRef.current.contains(event.target as Node)
+      ) {
+        setProfileMenuOpen(false);
+      }
+    }
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, [profileMenuOpen]);
+
+  return (
+    <div className="min-h-screen bg-bg text-text">
+      <div className="mx-auto flex min-h-screen max-w-7xl flex-col lg:flex-row">
+        {/* Desktop Sidebar */}
+        <aside className="hidden w-64 shrink-0 border-r border-border bg-surface p-5 lg:flex lg:flex-col">
+          <div className="mb-8 flex items-center gap-3 px-2">
+            <div className="rounded-xl bg-primary/15 p-2.5 text-primary-soft">
+              <Sparkles size={20} />
+            </div>
+            <div>
+              <p className="text-[11px] font-semibold tracking-wider text-primary-soft">
+                PERSONAL OS
+              </p>
+              <p className="text-base font-bold tracking-tight">Your Assistant</p>
+            </div>
+          </div>
+
+          <nav aria-label="Primary" className="flex-1 space-y-1">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              return (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  end={item.end}
+                  className={({ isActive }) =>
+                    `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                      isActive
+                        ? 'bg-primary/15 text-primary-subtle'
+                        : 'text-text-muted hover:bg-surface-hover hover:text-text'
+                    }`
+                  }
+                >
+                  <Icon size={18} aria-hidden="true" />
+                  {item.label}
+                </NavLink>
+              );
+            })}
+          </nav>
+
+          <p className="px-2 text-xs text-text-muted">
+            Personal AI Operating System
+          </p>
+        </aside>
+
+        {/* Main Column */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          <header className="flex items-center justify-between border-b border-border bg-surface/80 px-5 py-3.5 backdrop-blur-md lg:px-8">
+            <div className="flex items-center gap-3 lg:hidden">
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+              >
+                {mobileMenuOpen ? <X size={18} /> : <Menu size={18} />}
+              </Button>
+              <span className="font-semibold tracking-tight">Your Assistant</span>
+            </div>
+
+            <div className="hidden text-xs text-text-muted lg:block">
+              Personal Workspace
+            </div>
+
+            <div className="flex items-center gap-2.5">
+              <ThemeToggle />
+
+              <NavLink
+                to="/reminders"
+                aria-label="Open reminders"
+                className="rounded-xl border border-border bg-surface-hover p-2.5 text-text-secondary transition hover:text-text"
+              >
+                <Bell size={18} />
+              </NavLink>
+
+              <div className="relative" ref={profileMenuRef}>
+                <Button
+                  variant="secondary"
+                  size="sm"
+                  onClick={() => setProfileMenuOpen((prev) => !prev)}
+                  aria-expanded={profileMenuOpen}
+                  aria-haspopup="menu"
+                  aria-label="Open profile menu"
+                  leftIcon={<User size={15} />}
+                >
+                  <span className="hidden sm:inline">{user?.name ?? 'Profile'}</span>
+                </Button>
+
+                {profileMenuOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 z-40 mt-2 w-56 rounded-xl border border-border bg-surface p-2 shadow-2xl"
+                  >
+                    {user && (
+                      <div className="border-b border-border px-3 py-2">
+                        <p className="truncate text-sm font-medium text-text">
+                          {user.name}
+                        </p>
+                        <p className="truncate text-xs text-text-muted">
+                          {user.email}
+                        </p>
+                      </div>
+                    )}
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileMenuOpen(false);
+                        logout();
+                        navigate('/login', { replace: true });
+                      }}
+                      className="mt-1 flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-rose-500 transition hover:bg-rose-500/10 dark:text-rose-300"
+                    >
+                      <LogOut size={15} />
+                      Sign out
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+          </header>
+
+          {mobileMenuOpen && (
+            <nav
+              aria-label="Mobile navigation"
+              className="space-y-1 border-b border-border bg-surface px-4 py-3 lg:hidden"
+            >
+              {navItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.end}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className={({ isActive }) =>
+                      `flex items-center gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                        isActive
+                          ? 'bg-primary/15 text-primary-subtle'
+                          : 'text-text-muted hover:bg-surface-hover hover:text-text'
+                      }`
+                    }
+                  >
+                    <Icon size={18} aria-hidden="true" />
+                    {item.label}
+                  </NavLink>
+                );
+              })}
+            </nav>
+          )}
+
+          <main className="flex-1 px-5 py-6 sm:px-8 sm:py-8">
+            <Outlet />
+          </main>
+        </div>
+      </div>
+    </div>
+  );
+}
+

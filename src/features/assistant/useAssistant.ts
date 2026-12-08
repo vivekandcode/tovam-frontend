@@ -1,0 +1,75 @@
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type {
+  AiChatInput,
+  UpdateConversationInput,
+} from '../../types/assistant';
+import { taskKeys } from '../tasks/tasks.api';
+import {
+  conversationKeys,
+  deleteConversation,
+  getConversation,
+  getConversations,
+  sendAiChat,
+  updateConversation,
+} from './assistant.api';
+
+export function useConversations() {
+  return useQuery({
+    queryKey: conversationKeys.lists(),
+    queryFn: getConversations,
+  });
+}
+
+export function useConversation(id: string | null) {
+  return useQuery({
+    queryKey: conversationKeys.detail(id ?? ''),
+    queryFn: () => getConversation(id!),
+    enabled: Boolean(id),
+  });
+}
+
+export function useUpdateConversation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, input }: { id: string; input: UpdateConversationInput }) =>
+      updateConversation(id, input),
+    onSuccess: (_data, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: conversationKeys.lists() }),
+        queryClient.invalidateQueries({
+          queryKey: conversationKeys.detail(variables.id),
+        }),
+      ]),
+  });
+}
+
+export function useDeleteConversation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteConversation(id),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: conversationKeys.all }),
+  });
+}
+
+export function useSendAiChat() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: AiChatInput) => sendAiChat(input),
+    onSuccess: (data) => {
+      const invalidations: Promise<void>[] = [
+        queryClient.invalidateQueries({ queryKey: conversationKeys.lists() }),
+        queryClient.invalidateQueries({
+          queryKey: conversationKeys.detail(data.conversationId),
+        }),
+      ];
+      if (data.executedTools.length > 0) {
+        invalidations.push(
+          queryClient.invalidateQueries({ queryKey: taskKeys.all }),
+        );
+      }
+      return Promise.all(invalidations);
+    },
+  });
+}
+

@@ -1,9 +1,24 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { createTask, deleteTask, getTasks, taskKeys, updateTask } from './tasks.api';
+import {
+  createTask,
+  deleteTask,
+  getTask,
+  getTasks,
+  taskKeys,
+  updateTask,
+} from './tasks.api';
 import type { CreateTaskInput, UpdateTaskInput } from '../../types/task';
 
 export function useTasks() {
-  return useQuery({ queryKey: taskKeys.all, queryFn: getTasks });
+  return useQuery({ queryKey: taskKeys.lists(), queryFn: getTasks });
+}
+
+export function useTask(id: string | undefined) {
+  return useQuery({
+    queryKey: taskKeys.detail(id ?? ''),
+    queryFn: () => getTask(id!),
+    enabled: Boolean(id),
+  });
 }
 
 export function useCreateTask() {
@@ -17,8 +32,13 @@ export function useCreateTask() {
 export function useUpdateTask() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: UpdateTaskInput }) => updateTask(id, input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: taskKeys.all }),
+    mutationFn: ({ id, input }: { id: string; input: UpdateTaskInput }) =>
+      updateTask(id, input),
+    onSuccess: (_data, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: taskKeys.all }),
+        queryClient.invalidateQueries({ queryKey: taskKeys.detail(variables.id) }),
+      ]),
   });
 }
 
