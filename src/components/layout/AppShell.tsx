@@ -14,6 +14,7 @@ import {
   X,
 } from 'lucide-react';
 import { useCurrentUser, useLogout } from '../../features/auth/useAuth';
+import { useUnreadNotificationCount } from '../../features/notifications/useNotifications';
 import { Button, ThemeToggle } from '../common';
 
 const navItems = [
@@ -22,7 +23,7 @@ const navItems = [
   { to: '/llms', label: 'LLMs', icon: Cpu, end: false },
   { to: '/assistant', label: 'AI Assistant', icon: Bot, end: false },
   { to: '/api-logs', label: 'API Logs', icon: ScrollText, end: false },
-  { to: '/reminders', label: 'Reminders', icon: Bell, end: false },
+  { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
 ];
 
 export function AppShell() {
@@ -31,8 +32,10 @@ export function AppShell() {
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
   const currentUserQuery = useCurrentUser();
+  const unreadQuery = useUnreadNotificationCount();
   const logout = useLogout();
   const user = currentUserQuery.data;
+  const unreadCount = unreadQuery.data?.count ?? 0;
 
   useEffect(() => {
     if (!profileMenuOpen) return;
@@ -116,11 +119,16 @@ export function AppShell() {
               <ThemeToggle />
 
               <NavLink
-                to="/reminders"
-                aria-label="Open reminders"
-                className="rounded-xl border border-border bg-surface-hover p-2.5 text-text-secondary transition hover:text-text"
+                to="/notifications"
+                aria-label="Open notifications"
+                className="relative rounded-xl border border-border bg-surface-hover p-2.5 text-text-secondary transition hover:text-text"
               >
                 <Bell size={18} />
+                {unreadCount > 0 && (
+                  <span className="absolute -top-1 -right-1 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-bold text-white">
+                    {unreadCount > 99 ? '99+' : unreadCount}
+                  </span>
+                )}
               </NavLink>
 
               <div className="relative" ref={profileMenuRef}>
