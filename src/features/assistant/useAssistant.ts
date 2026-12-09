@@ -3,6 +3,7 @@ import type {
   AiChatInput,
   UpdateConversationInput,
 } from '../../types/assistant';
+import { llmKeys } from '../llms/llms.api';
 import { taskKeys } from '../tasks/tasks.api';
 import {
   conversationKeys,
@@ -62,6 +63,7 @@ export function useSendAiChat() {
         queryClient.invalidateQueries({
           queryKey: conversationKeys.detail(data.conversationId),
         }),
+        queryClient.invalidateQueries({ queryKey: llmKeys.lists() }),
       ];
       if (data.executedTools.length > 0) {
         invalidations.push(

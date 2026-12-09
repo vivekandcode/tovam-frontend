@@ -20,6 +20,8 @@ import {
   useToast,
 } from '../../components/common';
 import type { Conversation } from '../../types/assistant';
+import { QuotaProgressCircle } from '../llms/QuotaProgressCircle';
+import { getPrimaryRemainingPercentage } from '../llms/quota.utils';
 import { useLlms } from '../llms/useLlms';
 import {
   useConversation,
@@ -187,11 +189,18 @@ export function AssistantPage() {
   const conversations = conversationsQuery.data ?? [];
   const activeConversation = conversationDetailQuery.data?.conversation;
   const summary = conversationDetailQuery.data?.summary;
+  const selectedLlm = useMemo(
+    () => llms.find((item) => item.id === selectedModelId) ?? null,
+    [llms, selectedModelId],
+  );
+  const selectedRemainingPct = selectedLlm
+    ? getPrimaryRemainingPercentage(selectedLlm.quotaSnapshot)
+    : null;
 
   return (
-    <div className="flex h-[calc(100vh-8.5rem)] min-h-[540px] flex-col gap-4 lg:flex-row">
+    <div className="flex h-[calc(100dvh-5rem)] min-h-[480px] flex-col gap-2.5 sm:h-[calc(100vh-8.5rem)] sm:gap-4 lg:flex-row">
       {/* Conversations Sidebar */}
-      <aside className="flex w-full shrink-0 flex-col rounded-2xl border border-border bg-surface-card p-4 lg:w-72">
+      <aside className="flex max-h-40 w-full shrink-0 flex-col rounded-xl border border-border bg-surface-card p-2.5 sm:p-4 lg:max-h-none lg:w-72 lg:rounded-2xl">
         <div className="mb-3 flex items-center justify-between gap-2">
           <h2 className="text-sm font-semibold tracking-tight">Conversations</h2>
           <Button
@@ -224,11 +233,10 @@ export function AssistantPage() {
             return (
               <div
                 key={conv.id}
-                className={`group flex items-center justify-between gap-1 rounded-xl px-2.5 py-2 text-sm transition ${
-                  isSelected
-                    ? 'bg-primary/15 text-primary-subtle'
-                    : 'text-text-secondary hover:bg-surface-hover hover:text-text'
-                }`}
+                className={`group flex items-center justify-between gap-1 rounded-xl px-2.5 py-2 text-sm transition ${isSelected
+                  ? 'bg-primary/15 text-primary-subtle'
+                  : 'text-text-secondary hover:bg-surface-hover hover:text-text'
+                  }`}
               >
                 <button
                   type="button"
@@ -254,27 +262,27 @@ export function AssistantPage() {
       </aside>
 
       {/* Chat Workspace */}
-      <section className="flex min-w-0 flex-1 flex-col rounded-2xl border border-border bg-surface-card">
+      <section className="flex min-h-0 min-w-0 flex-1 flex-col sm:rounded-2xl sm:border sm:border-border sm:bg-surface-card">
         {/* Top bar with Model Selector */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-3.5">
+        <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border px-2 py-2 sm:gap-3 sm:px-5 sm:py-3.5">
           <div className="min-w-0">
             <h1 className="truncate text-base font-semibold">
               {activeConversation?.title ?? 'New conversation'}
             </h1>
-            <p className="text-xs text-text-muted">
+            <p className="hidden text-xs text-text-muted sm:block">
               Ask questions or manage tasks with natural language.
             </p>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex w-full items-center gap-2 sm:w-auto">
             {llms.length > 0 ? (
-              <div className="w-64 sm:w-72">
+              <div className="w-full sm:w-72">
                 <Select
                   aria-label="Select LLM model"
                   options={modelOptions}
                   value={selectedModelId}
                   disabled={updateConversationMutation.isPending}
-                  onChange={(event) => void handleModelChange(event.target.value)}
+                  onChange={(value) => void handleModelChange(value)}
                 />
               </div>
             ) : (
@@ -289,14 +297,14 @@ export function AssistantPage() {
 
         {/* Summary banner if conversation has a compacted summary */}
         {summary && (
-          <div className="border-b border-border bg-surface-elevated/60 px-5 py-2.5 text-xs text-text-secondary">
+          <div className="border-b border-border bg-surface-elevated/60 px-2.5 py-2 text-xs text-text-secondary sm:px-5 sm:py-2.5">
             <span className="font-semibold text-primary-soft">Context summary: </span>
             {summary.summary}
           </div>
         )}
 
         {/* Messages Feed */}
-        <div className="flex-1 space-y-4 overflow-y-auto p-5">
+        <div className="flex-1 space-y-3 overflow-y-auto px-1 py-2.5 sm:space-y-4 sm:p-5">
           {selectedConversationId && conversationDetailQuery.isLoading && (
             <Spinner label="Loading conversation..." />
           )}
@@ -335,11 +343,10 @@ export function AssistantPage() {
           {visibleMessages.map((msg) => (
             <div
               key={msg.id}
-              className={`rounded-xl px-4 py-3 text-sm ${
-                msg.role === 'USER'
-                  ? 'ml-8 bg-primary/15 text-text'
-                  : 'mr-8 border border-border bg-surface-hover text-text'
-              }`}
+              className={`rounded-xl px-3 py-2.5 text-sm sm:px-4 sm:py-3 ${msg.role === 'USER'
+                ? 'ml-4 bg-primary/15 text-text sm:ml-8'
+                : 'mr-2 border border-border bg-surface-hover text-text sm:mr-8'
+                }`}
             >
               <div className="mb-1 flex items-center justify-between gap-2 text-xs text-text-muted">
                 <span className="flex items-center gap-1.5 font-semibold uppercase tracking-wide">
@@ -356,13 +363,13 @@ export function AssistantPage() {
 
           {pendingUserMessage && (
             <>
-              <div className="ml-8 rounded-xl bg-primary/15 px-4 py-3 text-sm text-text">
+              <div className="ml-4 rounded-xl bg-primary/15 px-3 py-2.5 text-sm text-text sm:ml-8 sm:px-4 sm:py-3">
                 <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-text-muted">
                   You
                 </p>
                 <p className="whitespace-pre-wrap break-words">{pendingUserMessage}</p>
               </div>
-              <div className="mr-8 rounded-xl border border-border bg-surface-hover px-4 py-3 text-sm text-text-muted">
+              <div className="mr-2 rounded-xl border border-border bg-surface-hover px-3 py-2.5 text-sm text-text-muted sm:mr-8 sm:px-4 sm:py-3">
                 <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide">
                   <Sparkles size={12} />
                   Assistant
@@ -377,31 +384,41 @@ export function AssistantPage() {
         {/* Message Input */}
         <form
           onSubmit={handleSubmit}
-          className="border-t border-border p-4"
+          className="border-t border-border px-1 pt-2.5 pb-1 sm:p-4"
         >
-          <div className="flex items-end gap-3">
-            <div className="flex-1">
+          <div className="flex items-end gap-2 sm:gap-3">
+            <div className="min-w-0 flex-1">
               <Textarea
                 aria-label="Message"
-                rows={2}
+                rows={1}
+                autoResize
+                maxRows={10}
+                resizable={false}
                 value={prompt}
                 onChange={(event) => setPrompt(event.target.value)}
                 onKeyDown={handleKeyDown}
                 placeholder={
                   llms.length > 0
-                    ? 'Ask your assistant... (Enter to send, Shift+Enter for new line)'
+                    ? `Ask your assistant... ${selectedLlm?.model ? "(" + selectedLlm?.model + ")" : ""} `
                     : 'Configure an LLM first to send messages...'
                 }
                 disabled={llms.length === 0 || sendChatMutation.isPending}
               />
             </div>
+            <QuotaProgressCircle
+              percentage={selectedRemainingPct}
+              size={35}
+              strokeWidth={2.5}
+            />
             <Button
               type="submit"
+              aria-label="Send message"
               loading={sendChatMutation.isPending}
               disabled={llms.length === 0 || !prompt.trim()}
               leftIcon={<Send size={15} />}
+              className="gap-0 px-3 sm:gap-2 sm:px-4"
             >
-              Send
+              <span className="hidden sm:inline">Send</span>
             </Button>
           </div>
         </form>

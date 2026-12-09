@@ -14,6 +14,7 @@ import {
   getLlm,
   getLlms,
   llmKeys,
+  refreshLlmQuota,
   reorderLlms,
   testLlmConnection,
   updateLlm,
@@ -76,6 +77,18 @@ export function useActivateLlm() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (id: string) => activateLlm(id),
+    onSuccess: (_data, id) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: llmKeys.all }),
+        queryClient.invalidateQueries({ queryKey: llmKeys.detail(id) }),
+      ]),
+  });
+}
+
+export function useRefreshLlmQuota() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => refreshLlmQuota(id),
     onSuccess: (_data, id) =>
       Promise.all([
         queryClient.invalidateQueries({ queryKey: llmKeys.all }),

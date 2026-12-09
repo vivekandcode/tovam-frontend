@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, Eye, EyeOff, PlugZap, XCircle } from 'lucide-react';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import {
   Button,
   Checkbox,
@@ -78,6 +78,7 @@ export function LlmForm({
   );
 
   const {
+    control,
     register,
     handleSubmit,
     setError,
@@ -277,23 +278,31 @@ export function LlmForm({
           options={providerOptions}
           error={errors.provider?.message}
           value={watchedProvider}
-          onChange={(event) =>
-            handleProviderChange(event.target.value as LlmFormValues['provider'])
+          onChange={(value) =>
+            handleProviderChange(value as LlmFormValues['provider'])
           }
         />
 
-        <Select
-          label="API Format"
-          required
-          options={apiFormatOptions}
-          disabled={isApiFormatReadOnly}
-          helperText={
-            isApiFormatReadOnly
-              ? 'Automatically set by the selected provider.'
-              : 'Choose the API format supported by this provider.'
-          }
-          error={errors.apiFormat?.message}
-          {...register('apiFormat')}
+        <Controller
+          control={control}
+          name="apiFormat"
+          render={({ field }) => (
+            <Select
+              label="API Format"
+              required
+              options={apiFormatOptions}
+              disabled={isApiFormatReadOnly}
+              helperText={
+                isApiFormatReadOnly
+                  ? 'Automatically set by the selected provider.'
+                  : 'Choose the API format supported by this provider.'
+              }
+              error={errors.apiFormat?.message}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+            />
+          )}
         />
       </div>
 

@@ -17,11 +17,13 @@ import {
   useToast,
 } from '../../components/common';
 import type { AiProvider, LlmConfig } from '../../types/llm';
+import { LlmDetailModal } from './LlmDetailModal';
 import { getLlmColumns } from './columns';
 import {
   useAiProviders,
   useDeleteLlm,
   useLlms,
+  useRefreshLlmQuota,
   useReorderLlms,
   useUpdateLlm,
 } from './useLlms';
@@ -35,12 +37,15 @@ export function LlmsListPage() {
   const pageSizeParam = Math.max(5, Number(searchParams.get('pageSize') ?? '10') || 10);
   const providerFilter = (searchParams.get('provider') ?? 'all') as 'all' | AiProvider;
   const [searchQuery, setSearchQuery] = useState('');
+  const [selectedLlmForDetail, setSelectedLlmForDetail] = useState<LlmConfig | null>(null);
   const [llmToDelete, setLlmToDelete] = useState<LlmConfig | null>(null);
   const [togglingId, setTogglingId] = useState<string | null>(null);
+  const [refreshingQuotaId, setRefreshingQuotaId] = useState<string | null>(null);
 
   const llmsQuery = useLlms();
   const providersQuery = useAiProviders();
   const updateMutation = useUpdateLlm();
+  const refreshQuotaMutation = useRefreshLlmQuota();
   const reorderMutation = useReorderLlms();
   const deleteMutation = useDeleteLlm();
 
@@ -87,8 +92,23 @@ export function LlmsListPage() {
     () =>
       getLlmColumns({
         togglingId,
+        refreshingQuotaId,
         isReordering: reorderMutation.isPending,
         totalCount: filteredLlms.length,
+        onRefreshQuota: async (llm) => {
+          setRefreshingQuotaId(llm.id);
+          try {
+            await refreshQuotaMutation.mutateAsync(llm.id);
+            showToast('Quota refreshed', 'success');
+          } catch (error) {
+            showToast(
+              error instanceof Error ? error.message : 'Could not refresh quota',
+              'error',
+            );
+          } finally {
+            setRefreshingQuotaId(null);
+          }
+        },
         onToggleActive: async (llm) => {
           setTogglingId(llm.id);
           try {
@@ -131,6 +151,7 @@ export function LlmsListPage() {
             );
           }
         },
+        onView: (llm) => setSelectedLlmForDetail(llm),
         onEdit: (llm) => {
           navigate(`/llms/${llm.id}/edit`, {
             state: { returnSearch: searchParams.toString() },
@@ -142,6 +163,8 @@ export function LlmsListPage() {
       filteredLlms.length,
       llmsQuery.data,
       navigate,
+      refreshQuotaMutation,
+      refreshingQuotaId,
       reorderMutation,
       searchParams,
       showToast,
@@ -224,8 +247,8 @@ export function LlmsListPage() {
             aria-label="Filter by provider"
             options={providerFilterOptions}
             value={providerFilter}
-            onChange={(event) =>
-              updateQueryParams({ provider: event.target.value, page: 1 })
+            onChange={(value) =>
+              updateQueryParams({ provider: value, page: 1 })
             }
           />
         </div>
@@ -256,6 +279,11 @@ export function LlmsListPage() {
           <DataTablePagination table={table} />
         )}
       </section>
+
+      <LlmDetailModal
+        llm={selectedLlmForDetail}
+        onClose={() => setSelectedLlmForDetail(null)}
+      />
 
       <ConfirmDialog
         open={Boolean(llmToDelete)}

@@ -144,24 +144,25 @@ export function ApiLogsPage() {
             aria-label="Filter by provider"
             options={providerOptions}
             value={providerFilter}
-            onChange={(event) =>
-              updateQueryParams({ provider: event.target.value, page: 1 })
+            onChange={(value) =>
+              updateQueryParams({ provider: value, page: 1 })
             }
           />
           <Select
             aria-label="Filter by status"
             options={statusOptions}
             value={statusFilter}
-            onChange={(event) =>
-              updateQueryParams({ isSuccess: event.target.value, page: 1 })
+            onChange={(value) =>
+              updateQueryParams({ isSuccess: value, page: 1 })
             }
           />
           <Select
             aria-label="Filter by conversation"
             options={conversationOptions}
             value={conversationFilter}
-            onChange={(event) =>
-              updateQueryParams({ conversationId: event.target.value, page: 1 })
+            isSearchable
+            onChange={(value) =>
+              updateQueryParams({ conversationId: value, page: 1 })
             }
           />
         </div>

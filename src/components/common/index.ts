@@ -1,6 +1,7 @@
 export { Button, type ButtonProps, type ButtonSize, type ButtonVariant } from './Button';
 export { Checkbox, type CheckboxProps } from './Checkbox';
 export { ConfirmDialog, type ConfirmDialogProps } from './ConfirmDialog';
+export { DatePicker, type DatePickerProps } from './DatePicker';
 export { DataTable, type DataTableProps } from './DataTable';
 export { DataTablePagination, type DataTablePaginationProps } from './DataTablePagination';
 export { ErrorBoundary } from './ErrorBoundary';

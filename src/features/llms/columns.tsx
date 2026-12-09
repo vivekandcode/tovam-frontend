@@ -3,12 +3,14 @@ import {
   ArrowDown,
   ArrowUp,
   CheckCircle2,
+  Eye,
   KeyRound,
   Pencil,
+  RefreshCw,
   Trash2,
 } from 'lucide-react';
 import { Button } from '../../components/common';
-import type { AiApiFormat, AiProvider, LlmConfig } from '../../types/llm';
+import type { AiApiFormat, AiProvider, LlmConfig, QuotaSnapshot } from '../../types/llm';
 
 const providerLabel: Record<AiProvider, string> = {
   gemini: 'Google Gemini',
@@ -33,12 +35,65 @@ function formatDate(value: string | null): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' }).format(parsed);
 }
 
+function formatDateTime(value: string | null | undefined): string | null {
+  if (!value) return null;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return null;
+  return new Intl.DateTimeFormat(undefined, {
+    dateStyle: 'short',
+    timeStyle: 'short',
+  }).format(parsed);
+}
+
+function getQuotaDisplay(quota: QuotaSnapshot | null | undefined): {
+  remainingText: string;
+  resetText: string | null;
+} | null {
+  if (!quota) return null;
+
+  if (quota.creditRemaining !== undefined && quota.creditRemaining !== null) {
+    return {
+      remainingText: `$${quota.creditRemaining.toFixed(2)} left`,
+      resetText: quota.creditReset ? `Resets ${quota.creditReset}` : null,
+    };
+  }
+
+  if (quota.remainingRequests !== undefined && quota.remainingRequests !== null) {
+    const limitPart =
+      quota.limitRequests !== undefined && quota.limitRequests !== null
+        ? ` / ${quota.limitRequests.toLocaleString()}`
+        : '';
+    const resetFormatted = formatDateTime(quota.requestsResetAt);
+    return {
+      remainingText: `${quota.remainingRequests.toLocaleString()}${limitPart} req`,
+      resetText: resetFormatted ? `Resets ${resetFormatted}` : null,
+    };
+  }
+
+  if (quota.remainingTokens !== undefined && quota.remainingTokens !== null) {
+    const limitPart =
+      quota.limitTokens !== undefined && quota.limitTokens !== null
+        ? ` / ${quota.limitTokens.toLocaleString()}`
+        : '';
+    const resetFormatted = formatDateTime(quota.tokensResetAt);
+    return {
+      remainingText: `${quota.remainingTokens.toLocaleString()}${limitPart} tok`,
+      resetText: resetFormatted ? `Resets ${resetFormatted}` : null,
+    };
+  }
+
+  return null;
+}
+
 export interface LlmColumnActions {
   onToggleActive: (llm: LlmConfig) => void;
   onMovePriority: (llm: LlmConfig, direction: 'up' | 'down') => void;
+  onRefreshQuota: (llm: LlmConfig) => void;
+  onView: (llm: LlmConfig) => void;
   onEdit: (llm: LlmConfig) => void;
   onDelete: (llm: LlmConfig) => void;
   togglingId?: string | null;
+  refreshingQuotaId?: string | null;
   isReordering?: boolean;
   totalCount: number;
 }
@@ -46,9 +101,12 @@ export interface LlmColumnActions {
 export function getLlmColumns({
   onToggleActive,
   onMovePriority,
+  onRefreshQuota,
+  onView,
   onEdit,
   onDelete,
   togglingId,
+  refreshingQuotaId,
   isReordering = false,
   totalCount,
 }: LlmColumnActions): ColumnDef<LlmConfig>[] {
@@ -161,6 +219,44 @@ export function getLlmColumns({
       },
     },
     {
+      id: 'quota',
+      header: 'Quota',
+      cell: ({ row }) => {
+        const llm = row.original;
+        const display = getQuotaDisplay(llm.quotaSnapshot);
+        const canRefresh = llm.provider === 'openrouter';
+
+        if (!display && !canRefresh) {
+          return null;
+        }
+
+        return (
+          <div className="flex items-center gap-2">
+            {display && (
+              <div className="min-w-0 text-xs">
+                <p className="font-medium text-text">{display.remainingText}</p>
+                {display.resetText && (
+                  <p className="text-[11px] text-text-muted">{display.resetText}</p>
+                )}
+              </div>
+            )}
+            {canRefresh && (
+              <Button
+                variant="ghost"
+                size="sm"
+                loading={refreshingQuotaId === llm.id}
+                onClick={() => onRefreshQuota(llm)}
+                aria-label={`Refresh quota for ${llm.label || llm.model}`}
+                className="!p-1"
+              >
+                <RefreshCw size={13} />
+              </Button>
+            )}
+          </div>
+        );
+      },
+    },
+    {
       accessorKey: 'lastUsedAt',
       header: 'Last used',
       cell: ({ row }) => (
@@ -176,6 +272,14 @@ export function getLlmColumns({
         const llm = row.original;
         return (
           <div className="flex items-center justify-end gap-1">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => onView(llm)}
+              aria-label={`View details for ${llm.label || llm.model}`}
+            >
+              <Eye size={15} />
+            </Button>
             <Button
               variant="ghost"
               size="sm"

@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { useForm } from 'react-hook-form';
+import { Controller, useForm } from 'react-hook-form';
 import {
   Button,
+  DatePicker,
   Input,
   Select,
   Textarea,
@@ -37,6 +38,7 @@ export function TaskForm({
   const formRef = useRef<HTMLFormElement>(null);
 
   const {
+    control,
     register,
     handleSubmit,
     setError,
@@ -113,19 +115,34 @@ export function TaskForm({
       />
 
       <div className="grid gap-4 sm:grid-cols-2">
-        <Select
-          label="Status"
-          required
-          options={statusOptions}
-          error={errors.status?.message}
-          {...register('status')}
+        <Controller
+          control={control}
+          name="status"
+          render={({ field }) => (
+            <Select
+              label="Status"
+              required
+              options={statusOptions}
+              value={field.value}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.status?.message}
+            />
+          )}
         />
 
-        <Input
-          label="Due date"
-          type="date"
-          error={errors.dueAt?.message}
-          {...register('dueAt')}
+        <Controller
+          control={control}
+          name="dueAt"
+          render={({ field }) => (
+            <DatePicker
+              label="Due date"
+              value={field.value ?? ''}
+              onChange={field.onChange}
+              onBlur={field.onBlur}
+              error={errors.dueAt?.message}
+            />
+          )}
         />
       </div>
 

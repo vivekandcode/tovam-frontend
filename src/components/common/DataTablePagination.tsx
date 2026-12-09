@@ -1,6 +1,7 @@
 import type { Table as TanStackTable } from '@tanstack/react-table';
 import { ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from 'lucide-react';
 import { Button } from './Button';
+import { Select } from './Select';
 
 export interface DataTablePaginationProps<TData> {
   table: TanStackTable<TData>;
@@ -14,22 +15,24 @@ export function DataTablePagination<TData>({
   const { pageIndex, pageSize } = table.getState().pagination;
   const pageCount = Math.max(1, table.getPageCount());
 
+  const pageSizeOptions = pageSizes.map((size) => ({
+    label: String(size),
+    value: String(size),
+  }));
+
   return (
     <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-text-muted">
       <div className="flex items-center gap-2">
         <span>Rows per page</span>
-        <select
-          aria-label="Rows per page"
-          value={pageSize}
-          onChange={(event) => table.setPageSize(Number(event.target.value))}
-          className="rounded-lg border border-border bg-surface-input px-2.5 py-1.5 text-text outline-none focus:border-primary-hover"
-        >
-          {pageSizes.map((size) => (
-            <option key={size} value={size}>
-              {size}
-            </option>
-          ))}
-        </select>
+        <div className="w-20">
+          <Select
+            aria-label="Rows per page"
+            size="sm"
+            options={pageSizeOptions}
+            value={String(pageSize)}
+            onChange={(value) => table.setPageSize(Number(value))}
+          />
+        </div>
       </div>
 
       <div className="flex items-center gap-3">
