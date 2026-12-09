@@ -9,7 +9,6 @@ import {
   LogOut,
   Menu,
   ScrollText,
-  Sparkles,
   User,
   X,
 } from 'lucide-react';
@@ -57,9 +56,11 @@ export function AppShell() {
         {/* Desktop Sidebar */}
         <aside className="hidden w-64 shrink-0 border-r border-border bg-surface p-5 lg:flex lg:flex-col">
           <div className="mb-8 flex items-center gap-3 px-2">
-            <div className="rounded-xl bg-primary/15 p-2.5 text-primary-soft">
-              <Sparkles size={20} />
-            </div>
+            <img
+              src="/pwa-192x192.png"
+              alt="Tovam logo"
+              className="h-9 w-9 shrink-0 rounded-xl object-cover"
+            />
             <div>
               <p className="text-[11px] font-semibold tracking-wider text-primary-soft">
                 PERSONAL OS
