@@ -1,5 +1,4 @@
 import type { ReactNode } from 'react';
-import { Sparkles } from 'lucide-react';
 import { ThemeToggle } from '../../components/common';
 
 export interface AuthLayoutProps {
@@ -16,9 +15,11 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
       </div>
       <div className="w-full max-w-md space-y-6">
         <div className="text-center">
-          <div className="mx-auto mb-4 w-fit rounded-2xl bg-primary/15 p-3 text-primary-soft">
-            <Sparkles size={24} />
-          </div>
+          <img
+            src="/pwa-192x192.png"
+            alt="Tovam logo"
+            className="mx-auto mb-4 h-12 w-12 rounded-2xl object-cover shadow-md"
+          />
           <p className="text-xs font-semibold tracking-wider text-primary-soft">
             PERSONAL OS
           </p>
