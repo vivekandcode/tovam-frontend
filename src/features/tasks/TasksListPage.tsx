@@ -179,8 +179,8 @@ export function TasksListPage() {
             aria-label="Filter by status"
             options={filterOptions}
             value={statusFilter}
-            onChange={(event) =>
-              updateQueryParams({ status: event.target.value, page: 1 })
+            onChange={(value) =>
+              updateQueryParams({ status: value, page: 1 })
             }
           />
         </div>

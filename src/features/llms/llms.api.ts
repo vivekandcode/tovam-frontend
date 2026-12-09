@@ -53,6 +53,11 @@ export const activateLlm = (id: string) =>
     method: 'POST',
   });
 
+export const refreshLlmQuota = (id: string) =>
+  apiRequest<LlmConfig>(`/ai/config/${id}/refresh-quota`, {
+    method: 'POST',
+  });
+
 export const reorderLlms = (orderedIds: string[]) =>
   apiRequest<LlmConfig[]>('/ai/config/reorder', {
     method: 'PATCH',

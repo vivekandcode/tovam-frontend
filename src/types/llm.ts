@@ -50,6 +50,21 @@ export interface TestConnectionResult {
   message: string;
 }
 
+export interface QuotaSnapshot {
+  source: 'api' | 'headers';
+  limitRequests?: number | null;
+  remainingRequests?: number | null;
+  requestsResetAt?: string | null;
+  limitTokens?: number | null;
+  remainingTokens?: number | null;
+  tokensResetAt?: string | null;
+  creditLimit?: number | null;
+  creditRemaining?: number | null;
+  creditReset?: string | null;
+  usage?: number | null;
+  lastRateLimitedAt?: string | null;
+}
+
 export interface LlmConfig {
   id: string;
   userId: string;
@@ -61,6 +76,11 @@ export interface LlmConfig {
   keyHint: string;
   isActive: boolean;
   priority: number;
+  capabilities?: {
+    tools?: boolean;
+  } | null;
+  quotaSnapshot?: QuotaSnapshot | null;
+  quotaUpdatedAt?: string | null;
   lastUsedAt: string | null;
   createdAt: string;
   updatedAt: string;

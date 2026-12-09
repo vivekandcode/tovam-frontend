@@ -95,7 +95,7 @@ export function AppShell() {
 
         {/* Main Column */}
         <div className="flex min-w-0 flex-1 flex-col">
-          <header className="flex items-center justify-between border-b border-border bg-surface/80 px-5 py-3.5 backdrop-blur-md lg:px-8">
+          <header className="flex items-center justify-between border-b border-border bg-surface/80 px-3 py-2.5 backdrop-blur-md sm:px-5 sm:py-3.5 lg:px-8">
             <div className="flex items-center gap-3 lg:hidden">
               <Button
                 variant="ghost"
@@ -199,7 +199,7 @@ export function AppShell() {
             </nav>
           )}
 
-          <main className="flex-1 px-5 py-6 sm:px-8 sm:py-8">
+          <main className="flex-1 px-2 py-2.5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
             <Outlet />
           </main>
         </div>
