@@ -71,7 +71,7 @@ export function Modal({
         aria-labelledby={titleId}
         aria-describedby={description ? descriptionId : undefined}
         tabIndex={-1}
-        className={`w-full ${modalSizeClasses[size]} rounded-2xl border border-border bg-surface p-6 text-text shadow-2xl outline-none`}
+        className={`flex max-h-[90dvh] w-full flex-col ${modalSizeClasses[size]} rounded-2xl border border-border bg-surface p-4 text-text shadow-2xl outline-none sm:p-6`}
       >
         <div className="flex items-start justify-between gap-4">
           <div>
@@ -95,7 +95,7 @@ export function Modal({
           </Button>
         </div>
 
-        <div className="mt-4">{children}</div>
+        <div className="mt-4 min-h-0 flex-1 overflow-y-auto">{children}</div>
 
         {footer && <div className="mt-6 flex justify-end gap-2">{footer}</div>}
       </div>

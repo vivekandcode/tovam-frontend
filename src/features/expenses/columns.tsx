@@ -1,0 +1,123 @@
+import type { ColumnDef } from '@tanstack/react-table';
+import { Pencil, Trash2 } from 'lucide-react';
+import { Button } from '../../components/common';
+import type { Expense } from '../../types/expense';
+
+interface GetExpenseColumnsOptions {
+  onEdit: (expense: Expense) => void;
+  onDelete: (expense: Expense) => void;
+}
+
+function formatExpenseDate(dateStr: string): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(dateStr);
+  if (!match) return dateStr;
+  const [, year, month, day] = match;
+  const date = new Date(Number(year), Number(month) - 1, Number(day));
+  return date.toLocaleDateString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+  });
+}
+
+function formatAddedDate(iso: string): string {
+  const date = new Date(iso);
+  if (Number.isNaN(date.getTime())) return iso;
+  return date.toLocaleString(undefined, {
+    year: 'numeric',
+    month: 'short',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+}
+
+export function formatAmount(amount: number): string {
+  return Number(amount).toLocaleString(undefined, {
+    minimumFractionDigits: 2,
+    maximumFractionDigits: 2,
+  });
+}
+
+export function getExpenseColumns({
+  onEdit,
+  onDelete,
+}: GetExpenseColumnsOptions): ColumnDef<Expense>[] {
+  return [
+    {
+      accessorKey: 'expenseDate',
+      header: 'Expense Date',
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap font-medium text-text">
+          {formatExpenseDate(row.original.expenseDate)}
+        </span>
+      ),
+    },
+    {
+      accessorKey: 'description',
+      header: 'Description',
+      cell: ({ row }) => (
+        <div className="max-w-md min-w-0">
+          <p className="truncate font-medium text-text" title={row.original.description}>
+            {row.original.description}
+          </p>
+        </div>
+      ),
+    },
+    {
+      id: 'type',
+      header: 'Type',
+      cell: ({ row }) => {
+        const label = row.original.expenseType?.name ?? row.original.typeName;
+        return (
+          <span className="inline-flex items-center rounded-full border border-border bg-surface-hover px-2.5 py-0.5 text-xs font-medium text-text-secondary">
+            {label}
+          </span>
+        );
+      },
+    },
+    {
+      accessorKey: 'amount',
+      header: 'Amount',
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap font-semibold tabular-nums text-text">
+          {formatAmount(row.original.amount)}
+        </span>
+      ),
+    },
+    {
+      accessorKey: 'createdAt',
+      header: 'Date Added',
+      cell: ({ row }) => (
+        <span className="whitespace-nowrap text-xs text-text-muted">
+          {formatAddedDate(row.original.createdAt)}
+        </span>
+      ),
+    },
+    {
+      id: 'actions',
+      header: () => <span className="sr-only">Actions</span>,
+      cell: ({ row }) => (
+        <div className="flex items-center justify-end gap-1.5">
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onEdit(row.original)}
+            aria-label={`Edit ${row.original.description}`}
+          >
+            <Pencil size={15} />
+          </Button>
+          <Button
+            variant="ghost"
+            size="sm"
+            onClick={() => onDelete(row.original)}
+            aria-label={`Delete ${row.original.description}`}
+            className="text-rose-500 hover:bg-rose-500/10 hover:text-rose-400"
+          >
+            <Trash2 size={15} />
+          </Button>
+        </div>
+      ),
+    },
+  ];
+}

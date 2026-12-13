@@ -35,3 +35,28 @@ export const sendAiChat = (input: AiChatInput) =>
     method: 'POST',
     body: JSON.stringify(input),
   });
+
+export interface AiTranscribeResponse {
+  text: string;
+  provider: string;
+  model: string;
+}
+
+export function transcribeAudio(
+  audioBlob: Blob,
+  aiProviderConfigId?: string,
+  provider?: 'groq' | 'openai',
+) {
+  const formData = new FormData();
+  formData.append('audio', audioBlob, 'recording.webm');
+  if (aiProviderConfigId) {
+    formData.append('aiProviderConfigId', aiProviderConfigId);
+  }
+  if (provider) {
+    formData.append('provider', provider);
+  }
+  return apiRequest<AiTranscribeResponse>('/ai/transcribe', {
+    method: 'POST',
+    body: formData,
+  });
+}

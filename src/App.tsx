@@ -9,6 +9,7 @@ import { LoginPage } from './features/auth/LoginPage';
 import { ProtectedRoute, PublicOnlyRoute } from './features/auth/ProtectedRoute';
 import { ResetPasswordPage } from './features/auth/ResetPasswordPage';
 import { DashboardPage } from './features/dashboard/DashboardPage';
+import { ExpensesListPage } from './features/expenses/ExpensesListPage';
 import { LlmCreatePage } from './features/llms/LlmCreatePage';
 import { LlmEditPage } from './features/llms/LlmEditPage';
 import { LlmsListPage } from './features/llms/LlmsListPage';
@@ -35,6 +36,7 @@ export default function App() {
                 <Route path="/tasks" element={<TasksListPage />} />
                 <Route path="/tasks/new" element={<TaskCreatePage />} />
                 <Route path="/tasks/:id/edit" element={<TaskEditPage />} />
+                <Route path="/expenses" element={<ExpensesListPage />} />
                 <Route path="/llms" element={<LlmsListPage />} />
                 <Route path="/llms/new" element={<LlmCreatePage />} />
                 <Route path="/llms/:id/edit" element={<LlmEditPage />} />
