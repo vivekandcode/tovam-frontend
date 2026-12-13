@@ -53,10 +53,11 @@ export async function apiRequest<T>(
 
   const normalizedPath = path.startsWith('/') ? path : `/${path}`;
   const token = getAccessToken();
+  const isFormData = init.body instanceof FormData;
   const response = await fetch(`${API_BASE_URL}${normalizedPath}`, {
     ...init,
     headers: {
-      'Content-Type': 'application/json',
+      ...(isFormData ? {} : { 'Content-Type': 'application/json' }),
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...init.headers,
     },

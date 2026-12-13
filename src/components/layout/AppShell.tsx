@@ -10,6 +10,7 @@ import {
   Menu,
   ScrollText,
   User,
+  Wallet,
   X,
 } from 'lucide-react';
 import { useCurrentUser, useLogout } from '../../features/auth/useAuth';
@@ -19,6 +20,7 @@ import { Button, ThemeToggle } from '../common';
 const navItems = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/tasks', label: 'Tasks', icon: ListTodo, end: false },
+  { to: '/expenses', label: 'Expenses', icon: Wallet, end: false },
   { to: '/llms', label: 'LLMs', icon: Cpu, end: false },
   { to: '/assistant', label: 'AI Assistant', icon: Bot, end: false },
   { to: '/api-logs', label: 'API Logs', icon: ScrollText, end: false },

@@ -3,6 +3,7 @@ import type {
   AiChatInput,
   UpdateConversationInput,
 } from '../../types/assistant';
+import { expenseKeys, expenseTypeKeys } from '../expenses/expenses.api';
 import { llmKeys } from '../llms/llms.api';
 import { taskKeys } from '../tasks/tasks.api';
 import {
@@ -68,6 +69,8 @@ export function useSendAiChat() {
       if (data.executedTools.length > 0) {
         invalidations.push(
           queryClient.invalidateQueries({ queryKey: taskKeys.all }),
+          queryClient.invalidateQueries({ queryKey: expenseKeys.all }),
+          queryClient.invalidateQueries({ queryKey: expenseTypeKeys.all }),
         );
       }
       return Promise.all(invalidations);

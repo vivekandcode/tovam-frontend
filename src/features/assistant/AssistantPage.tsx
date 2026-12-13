@@ -1,12 +1,15 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import {
+  AudioLines,
   Bot,
   Cpu,
   MessageSquare,
+  Mic,
   Plus,
   Send,
   Sparkles,
+  Square,
   Trash2,
 } from 'lucide-react';
 import {
@@ -30,6 +33,8 @@ import {
   useSendAiChat,
   useUpdateConversation,
 } from './useAssistant';
+import { useVoiceInput } from './useVoiceInput';
+import { VoiceTalkModal } from './VoiceTalkModal';
 
 export function AssistantPage() {
   const [searchParams, setSearchParams] = useSearchParams();
@@ -41,6 +46,7 @@ export function AssistantPage() {
   const [pendingUserMessage, setPendingUserMessage] = useState<string | null>(null);
   const [selectedModelId, setSelectedModelId] = useState<string>('');
   const [conversationToDelete, setConversationToDelete] = useState<Conversation | null>(null);
+  const [voiceTalkOpen, setVoiceTalkOpen] = useState(false);
 
   const conversationsQuery = useConversations();
   const conversationDetailQuery = useConversation(selectedConversationId);
@@ -51,6 +57,20 @@ export function AssistantPage() {
   const deleteConversationMutation = useDeleteConversation();
 
   const llms = llmsQuery.data ?? [];
+  const hasWhisperProvider = useMemo(
+    () => llms.some((item) => item.provider === 'groq' || item.provider === 'openai'),
+    [llms],
+  );
+
+  const dictation = useVoiceInput({
+    hasWhisperProvider,
+    aiProviderConfigId: selectedModelId || undefined,
+    onTranscript: (text) => {
+      setPrompt((prev) => (prev.trim() ? `${prev.trim()} ${text}` : text));
+    },
+    onError: (message) => showToast(message, 'error'),
+    onFallbackNotice: (reason) => showToast(reason, 'info'),
+  });
   const defaultLlmId = useMemo(() => {
     const active = llms.find((item) => item.isActive);
     return active?.id ?? llms[0]?.id ?? '';
@@ -275,6 +295,17 @@ export function AssistantPage() {
           </div>
 
           <div className="flex w-full items-center gap-2 sm:w-auto">
+            {llms.length > 0 && (
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                leftIcon={<AudioLines size={15} />}
+                onClick={() => setVoiceTalkOpen(true)}
+              >
+                Voice Talk
+              </Button>
+            )}
             {llms.length > 0 ? (
               <div className="w-full sm:w-72">
                 <Select
@@ -410,6 +441,34 @@ export function AssistantPage() {
               size={35}
               strokeWidth={2.5}
             />
+            {dictation.isSupported && (
+              <Button
+                type="button"
+                variant={dictation.isRecording ? 'danger' : 'secondary'}
+                aria-label={
+                  dictation.isRecording
+                    ? 'Stop voice input'
+                    : 'Start voice input'
+                }
+                title={
+                  dictation.isRecording
+                    ? 'Stop recording'
+                    : dictation.activeEngine === 'llm'
+                      ? 'Voice input (LLM Whisper)'
+                      : 'Voice input (Web Speech API)'
+                }
+                loading={dictation.isTranscribing}
+                disabled={llms.length === 0 || sendChatMutation.isPending}
+                onClick={() =>
+                  dictation.isRecording
+                    ? dictation.stopRecording()
+                    : dictation.startRecording()
+                }
+                className="px-3"
+              >
+                {dictation.isRecording ? <Square size={15} /> : <Mic size={15} />}
+              </Button>
+            )}
             <Button
               type="submit"
               aria-label="Send message"
@@ -435,6 +494,24 @@ export function AssistantPage() {
         isLoading={deleteConversationMutation.isPending}
         onConfirm={handleConfirmDelete}
         onCancel={() => setConversationToDelete(null)}
+      />
+
+      <VoiceTalkModal
+        open={voiceTalkOpen}
+        onClose={() => setVoiceTalkOpen(false)}
+        hasWhisperProvider={hasWhisperProvider}
+        aiProviderConfigId={selectedModelId || undefined}
+        onSendMessage={async (text) => {
+          const response = await sendChatMutation.mutateAsync({
+            message: text,
+            conversationId: selectedConversationId ?? undefined,
+            aiProviderConfigId: selectedModelId || undefined,
+          });
+          if (!selectedConversationId && response.conversationId) {
+            selectConversation(response.conversationId);
+          }
+          return response;
+        }}
       />
     </div>
   );
