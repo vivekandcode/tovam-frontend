@@ -17,7 +17,9 @@ import {
   useToast,
 } from '../../components/common';
 import type { Expense, ExpensePeriod } from '../../types/expense';
-import { formatAmount, getExpenseColumns } from './columns';
+import { formatCurrency } from '../settings/currency.utils';
+import { useCurrency } from '../settings/useSettings';
+import { getExpenseColumns } from './columns';
 import { ExpenseFormModal } from './ExpenseFormModal';
 import { ExpenseTypesModal } from './ExpenseTypesModal';
 import {
@@ -59,12 +61,17 @@ export function ExpensesListPage() {
   });
   const expenseTypesQuery = useExpenseTypes();
   const deleteMutation = useDeleteExpense();
+  const currency = useCurrency();
 
   const expenses = expensesQuery.data ?? [];
   const expenseTypes = expenseTypesQuery.data ?? [];
 
   const totalAmount = useMemo(
-    () => expenses.reduce((sum, item) => sum + Number(item.amount), 0),
+    () =>
+      expenses.reduce(
+        (sum, item) => sum + Number(item.convertedAmount ?? item.amount),
+        0,
+      ),
     [expenses],
   );
 
@@ -92,6 +99,7 @@ export function ExpensesListPage() {
   const columns = useMemo(
     () =>
       getExpenseColumns({
+        currency,
         onEdit: (expense) => {
           setEditingExpense(expense);
           setFormModalOpen(true);
@@ -100,7 +108,7 @@ export function ExpensesListPage() {
           setExpenseToDelete(expense);
         },
       }),
-    [],
+    [currency],
   );
 
   const table = useReactTable({
@@ -160,7 +168,7 @@ export function ExpensesListPage() {
               Period Total
             </p>
             <p className="text-lg font-bold tabular-nums text-text">
-              {formatAmount(totalAmount)}
+              {formatCurrency(totalAmount, currency)}
             </p>
           </div>
           <Button
@@ -250,6 +258,7 @@ export function ExpensesListPage() {
         }}
         expense={editingExpense}
         expenseTypes={expenseTypes}
+        currency={currency}
         onOpenManageTypes={() => setTypesModalOpen(true)}
       />
 
@@ -264,7 +273,7 @@ export function ExpensesListPage() {
         title="Delete expense"
         message={
           expenseToDelete
-            ? `Delete "${expenseToDelete.description}" (${formatAmount(expenseToDelete.amount)})? This action cannot be undone.`
+            ? `Delete "${expenseToDelete.description}" (${formatCurrency(expenseToDelete.amount, expenseToDelete.currency || currency)})? This action cannot be undone.`
             : ''
         }
         confirmLabel="Delete"

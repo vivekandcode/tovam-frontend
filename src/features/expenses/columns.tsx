@@ -2,8 +2,10 @@ import type { ColumnDef } from '@tanstack/react-table';
 import { Pencil, Trash2 } from 'lucide-react';
 import { Button } from '../../components/common';
 import type { Expense } from '../../types/expense';
+import { formatCurrency } from '../settings/currency.utils';
 
 interface GetExpenseColumnsOptions {
+  currency: string;
   onEdit: (expense: Expense) => void;
   onDelete: (expense: Expense) => void;
 }
@@ -40,6 +42,7 @@ export function formatAmount(amount: number): string {
 }
 
 export function getExpenseColumns({
+  currency,
   onEdit,
   onDelete,
 }: GetExpenseColumnsOptions): ColumnDef<Expense>[] {
@@ -79,11 +82,24 @@ export function getExpenseColumns({
     {
       accessorKey: 'amount',
       header: 'Amount',
-      cell: ({ row }) => (
-        <span className="whitespace-nowrap font-semibold tabular-nums text-text">
-          {formatAmount(row.original.amount)}
-        </span>
-      ),
+      cell: ({ row }) => {
+        const itemCurrency = row.original.currency || currency;
+        const showConverted =
+          itemCurrency !== currency &&
+          row.original.convertedAmount !== undefined;
+        return (
+          <div className="whitespace-nowrap tabular-nums">
+            <span className="font-semibold text-text">
+              {formatCurrency(row.original.amount, itemCurrency)}
+            </span>
+            {showConverted && (
+              <p className="text-[11px] text-text-muted">
+                ≈ {formatCurrency(row.original.convertedAmount!, currency)}
+              </p>
+            )}
+          </div>
+        );
+      },
     },
     {
       accessorKey: 'createdAt',

@@ -8,18 +8,30 @@ import {
   Clock,
   ListTodo,
   Plus,
+  Wallet,
 } from 'lucide-react';
 import { Button, EmptyState, ErrorState, Spinner } from '../../components/common';
+import { ExpenseBreakdownChart } from '../expenses/ExpenseBreakdownChart';
+import { useExpenses } from '../expenses/useExpenses';
+import { formatCurrency } from '../settings/currency.utils';
+import { useCurrency } from '../settings/useSettings';
 import { useTasks } from '../tasks/useTasks';
 
 export function DashboardPage() {
   const tasksQuery = useTasks();
   const tasks = tasksQuery.data ?? [];
+  const monthExpensesQuery = useExpenses({ period: 'month' });
+  const monthExpenses = monthExpensesQuery.data ?? [];
+  const currency = useCurrency();
 
   const completed = tasks.filter((task) => task.status === 'done').length;
   const inProgress = tasks.filter((task) => task.status === 'in_progress').length;
   const pending = tasks.length - completed;
   const upcomingTasks = tasks.filter((task) => task.status !== 'done').slice(0, 5);
+  const monthExpenseTotal = monthExpenses.reduce(
+    (sum, item) => sum + Number(item.convertedAmount ?? item.amount),
+    0,
+  );
 
   return (
     <div className="space-y-8">
@@ -44,14 +56,21 @@ export function DashboardPage() {
         </div>
       </div>
 
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <StatCard icon={<ListTodo size={18} />} label="Total tasks" value={tasks.length} />
         <StatCard icon={<Activity size={18} />} label="Pending" value={pending} />
         <StatCard icon={<Clock size={18} />} label="In progress" value={inProgress} />
         <StatCard icon={<CheckCircle2 size={18} />} label="Completed" value={completed} />
+        <StatCard
+          icon={<Wallet size={18} />}
+          label="This month expenses"
+          value={formatCurrency(monthExpenseTotal, currency)}
+          helper={`${monthExpenses.length} ${monthExpenses.length === 1 ? 'expense' : 'expenses'}`}
+        />
       </section>
 
-      <section className="rounded-2xl border border-border bg-surface-card p-5 sm:p-6">
+      <div className="grid gap-6 lg:grid-cols-2">
+        <section className="rounded-2xl border border-border bg-surface-card p-5 sm:p-6">
         <div className="mb-5 flex items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold">Up next</h2>
@@ -113,7 +132,57 @@ export function DashboardPage() {
             ))}
           </ul>
         )}
-      </section>
+        </section>
+
+        <section className="rounded-2xl border border-border bg-surface-card p-5 sm:p-6">
+          <div className="mb-5 flex items-center justify-between gap-3">
+            <div>
+              <h2 className="text-lg font-semibold">This month expenses</h2>
+              <p className="mt-0.5 text-sm text-text-muted">
+                Spending breakdown by expense type ({formatCurrency(monthExpenseTotal, currency)}).
+              </p>
+            </div>
+            <Link
+              to="/expenses"
+              className="inline-flex items-center gap-1.5 text-sm font-medium text-primary-soft transition hover:text-primary-subtle"
+            >
+              View all <ArrowRight size={15} />
+            </Link>
+          </div>
+
+          {monthExpensesQuery.isLoading && <Spinner label="Loading expenses..." />}
+          {monthExpensesQuery.isError && (
+            <ErrorState
+              message={`Could not load expenses: ${monthExpensesQuery.error.message}`}
+              onRetry={() => void monthExpensesQuery.refetch()}
+            />
+          )}
+          {!monthExpensesQuery.isLoading &&
+            !monthExpensesQuery.isError &&
+            monthExpenses.length === 0 && (
+              <EmptyState
+                icon={<Wallet size={24} />}
+                title="No expenses this month"
+                description="Record your first expense to see the category breakdown."
+                action={
+                  <Link to="/expenses">
+                    <Button size="sm" leftIcon={<Plus size={15} />}>
+                      Go to Expenses
+                    </Button>
+                  </Link>
+                }
+              />
+            )}
+          {!monthExpensesQuery.isLoading &&
+            !monthExpensesQuery.isError &&
+            monthExpenses.length > 0 && (
+              <ExpenseBreakdownChart
+                expenses={monthExpenses}
+                currency={currency}
+              />
+            )}
+        </section>
+      </div>
     </div>
   );
 }
@@ -122,10 +191,12 @@ function StatCard({
   icon,
   label,
   value,
+  helper,
 }: {
   icon: ReactNode;
   label: string;
-  value: number;
+  value: ReactNode;
+  helper?: string;
 }) {
   return (
     <div className="rounded-2xl border border-border bg-surface-card p-4">
@@ -134,6 +205,11 @@ function StatCard({
         <span className="text-sm">{label}</span>
       </div>
       <p className="text-3xl font-semibold tracking-tight">{value}</p>
+      {helper && (
+        <p className="mt-1 text-xs font-medium text-text-muted tabular-nums">
+          {helper}
+        </p>
+      )}
     </div>
   );
 }

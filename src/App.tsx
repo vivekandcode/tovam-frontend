@@ -14,6 +14,7 @@ import { LlmCreatePage } from './features/llms/LlmCreatePage';
 import { LlmEditPage } from './features/llms/LlmEditPage';
 import { LlmsListPage } from './features/llms/LlmsListPage';
 import { NotificationsPage } from './features/notifications/NotificationsPage';
+import { SettingsPage } from './features/settings/SettingsPage';
 import { TaskCreatePage } from './features/tasks/TaskCreatePage';
 import { TaskEditPage } from './features/tasks/TaskEditPage';
 import { TasksListPage } from './features/tasks/TasksListPage';
@@ -43,6 +44,7 @@ export default function App() {
                 <Route path="/assistant" element={<AssistantPage />} />
                 <Route path="/api-logs" element={<ApiLogsPage />} />
                 <Route path="/notifications" element={<NotificationsPage />} />
+                <Route path="/settings" element={<SettingsPage />} />
                 <Route path="/reminders" element={<Navigate to="/notifications" replace />} />
                 <Route path="*" element={<Navigate to="/" replace />} />
               </Route>

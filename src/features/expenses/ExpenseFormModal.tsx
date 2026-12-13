@@ -12,6 +12,8 @@ import {
   useToast,
 } from '../../components/common';
 import type { Expense, ExpenseType } from '../../types/expense';
+import type { SupportedCurrency } from '../../types/settings';
+import { CURRENCY_OPTIONS } from '../settings/currency.utils';
 import { expenseFormSchema, type ExpenseFormValues } from './schema';
 import { useCreateExpense, useUpdateExpense } from './useExpenses';
 
@@ -20,6 +22,7 @@ export interface ExpenseFormModalProps {
   onClose: () => void;
   expense: Expense | null;
   expenseTypes: ExpenseType[];
+  currency: string;
   onOpenManageTypes: () => void;
 }
 
@@ -36,6 +39,7 @@ export function ExpenseFormModal({
   onClose,
   expense,
   expenseTypes,
+  currency,
   onOpenManageTypes,
 }: ExpenseFormModalProps) {
   const isEdit = Boolean(expense);
@@ -68,6 +72,7 @@ export function ExpenseFormModal({
       expenseDate: getTodayDateString(),
       description: '',
       amount: '',
+      currency,
       expenseTypeId: '',
     },
   });
@@ -79,6 +84,7 @@ export function ExpenseFormModal({
         expenseDate: expense.expenseDate.slice(0, 10),
         description: expense.description,
         amount: String(expense.amount),
+        currency: expense.currency ?? currency,
         expenseTypeId: expense.expenseTypeId ?? '',
       });
     } else {
@@ -86,10 +92,11 @@ export function ExpenseFormModal({
         expenseDate: getTodayDateString(),
         description: '',
         amount: '',
+        currency,
         expenseTypeId: expenseTypes[0]?.id ?? '',
       });
     }
-  }, [open, expense, expenseTypes, reset]);
+  }, [open, expense, expenseTypes, currency, reset]);
 
   const isPending =
     isSubmitting || createMutation.isPending || updateMutation.isPending;
@@ -99,6 +106,7 @@ export function ExpenseFormModal({
       expenseDate: values.expenseDate.slice(0, 10),
       description: values.description.trim(),
       amount: Number(values.amount),
+      currency: values.currency as SupportedCurrency,
       expenseTypeId: values.expenseTypeId,
     };
 
@@ -164,18 +172,41 @@ export function ExpenseFormModal({
           {...register('description')}
         />
 
-        <Input
-          label="Amount"
-          type="number"
-          step="0.01"
-          min="0.01"
-          inputMode="decimal"
-          required
-          placeholder="0.00"
-          error={errors.amount?.message}
-          disabled={isPending}
-          {...register('amount')}
-        />
+        <div className="grid gap-3 sm:grid-cols-2">
+          <Input
+            label="Amount"
+            type="number"
+            step="0.01"
+            min="0.01"
+            inputMode="decimal"
+            required
+            placeholder="0.00"
+            error={errors.amount?.message}
+            disabled={isPending}
+            {...register('amount')}
+          />
+
+          <Controller
+            name="currency"
+            control={control}
+            render={({ field }) => (
+              <Select
+                label="Currency"
+                required
+                options={CURRENCY_OPTIONS.map((item) => ({
+                  label: `${item.value} (${item.symbol})`,
+                  value: item.value,
+                }))}
+                value={field.value}
+                onChange={field.onChange}
+                onBlur={field.onBlur}
+                isSearchable
+                error={errors.currency?.message}
+                disabled={isPending}
+              />
+            )}
+          />
+        </div>
 
         <div className="space-y-2">
           <Controller

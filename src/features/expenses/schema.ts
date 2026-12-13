@@ -22,6 +22,7 @@ export const expenseFormSchema = z.object({
       const parsed = Number(value);
       return Number.isFinite(parsed) && parsed > 0;
     }, 'Amount must be greater than 0'),
+  currency: z.string().trim().min(1, 'Currency is required'),
   expenseTypeId: z.string().trim().min(1, 'Expense type is required'),
 });
 

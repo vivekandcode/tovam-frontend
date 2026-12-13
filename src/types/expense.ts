@@ -1,3 +1,5 @@
+import type { SupportedCurrency } from './settings';
+
 export type ExpensePeriod = 'month' | 'last_month' | 'year' | 'day' | 'all';
 
 export interface ExpenseType {
@@ -15,6 +17,9 @@ export interface Expense {
   typeName: string;
   description: string;
   amount: number;
+  currency: SupportedCurrency;
+  convertedAmount?: number;
+  displayCurrency?: string;
   expenseDate: string;
   createdAt: string;
   updatedAt: string;
@@ -30,6 +35,7 @@ export interface CreateExpenseInput {
   expenseDate: string;
   description: string;
   amount: number;
+  currency?: SupportedCurrency;
   expenseTypeId: string;
 }
 
@@ -37,6 +43,7 @@ export interface UpdateExpenseInput {
   expenseDate?: string;
   description?: string;
   amount?: number;
+  currency?: SupportedCurrency;
   expenseTypeId?: string;
 }
 

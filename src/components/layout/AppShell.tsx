@@ -9,6 +9,7 @@ import {
   LogOut,
   Menu,
   ScrollText,
+  Settings,
   User,
   Wallet,
   X,
@@ -25,6 +26,7 @@ const navItems = [
   { to: '/assistant', label: 'AI Assistant', icon: Bot, end: false },
   { to: '/api-logs', label: 'API Logs', icon: ScrollText, end: false },
   { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
+  { to: '/settings', label: 'Settings', icon: Settings, end: false },
 ];
 
 export function AppShell() {
