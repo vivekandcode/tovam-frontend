@@ -33,7 +33,6 @@ import {
   useDeleteConversation,
   useSendAiChat,
   useStreamAiChat,
-  useUpdateConversation,
 } from './useAssistant';
 import { useVoiceInput } from './useVoiceInput';
 import { VoiceTalkModal } from './VoiceTalkModal';
@@ -49,7 +48,7 @@ export function AssistantPage() {
   const [streamingReply, setStreamingReply] = useState('');
   const [streamingStatus, setStreamingStatus] = useState<string | null>(null);
   const [streamingModel, setStreamingModel] = useState<string | null>(null);
-  const [selectedModelId, setSelectedModelId] = useState<string>('');
+  const [temporaryModelId, setTemporaryModelId] = useState<string | null>(null);
   const [conversationToDelete, setConversationToDelete] = useState<Conversation | null>(null);
   const [voiceTalkOpen, setVoiceTalkOpen] = useState(false);
 
@@ -59,10 +58,22 @@ export function AssistantPage() {
 
   const sendChatMutation = useStreamAiChat();
   const voiceChatMutation = useSendAiChat();
-  const updateConversationMutation = useUpdateConversation();
   const deleteConversationMutation = useDeleteConversation();
 
   const llms = llmsQuery.data ?? [];
+  const enabledQueueLlms = useMemo(
+    () =>
+      llms
+        .filter((llm) => llm.isEnabled && llm.providerEnabled)
+        .slice()
+        .sort((a, b) => a.priority - b.priority),
+    [llms],
+  );
+  const topQueueModelId = enabledQueueLlms[0]?.id ?? '';
+  const selectedModelId =
+    temporaryModelId && enabledQueueLlms.some((item) => item.id === temporaryModelId)
+      ? temporaryModelId
+      : topQueueModelId;
   const hasWhisperProvider = useMemo(
     () => llms.some((item) => item.provider === 'groq' || item.provider === 'openai'),
     [llms],
@@ -77,40 +88,19 @@ export function AssistantPage() {
     onError: (message) => showToast(message, 'error'),
     onFallbackNotice: (reason) => showToast(reason, 'info'),
   });
-  const defaultLlmId = useMemo(() => {
-    const active = llms.find((item) => item.isActive);
-    return active?.id ?? llms[0]?.id ?? '';
-  }, [llms]);
-
   useEffect(() => {
-    const convModelId = conversationDetailQuery.data?.conversation.aiModelId;
-    if (selectedConversationId && convModelId) {
-      const modelExists = llms.length === 0 || llms.some((item) => item.id === convModelId);
-      if (modelExists) {
-        setSelectedModelId(convModelId);
-      } else if (defaultLlmId) {
-        setSelectedModelId(defaultLlmId);
-      }
-    } else if ((!selectedModelId || (llms.length > 0 && !llms.some((item) => item.id === selectedModelId))) && defaultLlmId) {
-      setSelectedModelId(defaultLlmId);
-    }
-  }, [
-    selectedConversationId,
-    conversationDetailQuery.data?.conversation.aiModelId,
-    llms,
-    defaultLlmId,
-    selectedModelId,
-  ]);
+    setTemporaryModelId(null);
+  }, [selectedConversationId]);
 
   const modelOptions = useMemo(
     () =>
-      llms
-        .filter((llm) => llm.isEnabled && llm.providerEnabled)
-        .map((llm) => ({
-          value: llm.id,
-          label: `${llm.displayName || llm.model} · ${llm.providerLabel || llm.provider}${llm.isActive ? ' (Default)' : ''}`,
-        })),
-    [llms],
+      enabledQueueLlms.map((llm, index) => ({
+        value: llm.id,
+        label: `#${index + 1} ${llm.displayName || llm.model} · ${llm.providerLabel || llm.provider}${
+          index === 0 ? ' (Queue Top)' : ''
+        }`,
+      })),
+    [enabledQueueLlms],
   );
 
   const visibleMessages = useMemo(() => {
@@ -130,33 +120,22 @@ export function AssistantPage() {
       next.set('c', id);
     } else {
       next.delete('c');
-      setSelectedModelId(defaultLlmId);
     }
+    setTemporaryModelId(null);
     setSearchParams(next, { replace: true });
   }
 
-  async function handleModelChange(nextModelId: string) {
-    setSelectedModelId(nextModelId);
-    const chosen = llms.find((item) => item.id === nextModelId);
-
-    if (selectedConversationId && nextModelId) {
-      try {
-        await updateConversationMutation.mutateAsync({
-          id: selectedConversationId,
-          input: {
-            aiModelId: nextModelId,
-            aiProviderConfigId: chosen?.providerConfigId,
-          },
-        });
-        if (chosen) {
-          showToast(`Switched model to ${chosen.label || chosen.model}`, 'info');
-        }
-      } catch (error) {
-        showToast(
-          error instanceof Error ? error.message : 'Could not switch model',
-          'error',
-        );
-      }
+  function handleModelChange(nextModelId: string) {
+    const isQueueTop = !nextModelId || nextModelId === topQueueModelId;
+    setTemporaryModelId(isQueueTop ? null : nextModelId);
+    const chosen = enabledQueueLlms.find((item) => item.id === nextModelId);
+    if (chosen) {
+      showToast(
+        isQueueTop
+          ? `Using fallback queue (${chosen.displayName || chosen.model} first)`
+          : `Temporarily using ${chosen.displayName || chosen.model} for this chat`,
+        'info',
+      );
     }
   }
 
@@ -175,7 +154,7 @@ export function AssistantPage() {
         input: {
           message: trimmed,
           conversationId: selectedConversationId ?? undefined,
-          aiModelId: selectedModelId || undefined,
+          aiModelId: temporaryModelId || undefined,
         },
         handlers: {
           onMeta: (meta) => {
@@ -349,8 +328,7 @@ export function AssistantPage() {
                   aria-label="Select LLM model"
                   options={modelOptions}
                   value={selectedModelId}
-                  disabled={updateConversationMutation.isPending}
-                  onChange={(value) => void handleModelChange(value)}
+                  onChange={handleModelChange}
                 />
               </div>
             ) : (
@@ -563,7 +541,7 @@ export function AssistantPage() {
           const response = await voiceChatMutation.mutateAsync({
             message: text,
             conversationId: selectedConversationId ?? undefined,
-            aiModelId: selectedModelId || undefined,
+            aiModelId: temporaryModelId || undefined,
           });
           if (!selectedConversationId && response.conversationId) {
             selectConversation(response.conversationId);
