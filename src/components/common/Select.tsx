@@ -86,7 +86,7 @@ export const Select = forwardRef<
               ? 'border-primary-hover'
               : 'border-border'
         } ${isDisabled ? 'cursor-not-allowed opacity-50' : 'cursor-pointer'}`,
-      valueContainer: () => 'gap-1 py-0.5',
+      valueContainer: () => 'gap-1 py-0',
       placeholder: () => 'text-text-muted',
       singleValue: () => 'text-text',
       input: () => 'text-text',

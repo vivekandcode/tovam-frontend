@@ -13,18 +13,18 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 
 const variantClasses: Record<ButtonVariant, string> = {
   primary:
-    'bg-primary text-white hover:bg-primary-hover focus-visible:ring-primary-hover',
+    'border border-transparent bg-primary text-white hover:bg-primary-hover focus-visible:ring-primary-hover',
   secondary:
     'border border-border bg-surface-hover text-text hover:opacity-90 focus-visible:ring-primary-hover',
   danger:
-    'bg-rose-600 text-white hover:bg-rose-500 focus-visible:ring-rose-400',
+    'border border-transparent bg-rose-600 text-white hover:bg-rose-500 focus-visible:ring-rose-400',
   ghost:
-    'text-text-secondary hover:bg-surface-hover hover:text-text focus-visible:ring-primary-hover',
+    'border border-transparent text-text-secondary hover:bg-surface-hover hover:text-text focus-visible:ring-primary-hover',
 };
 
 const sizeClasses: Record<ButtonSize, string> = {
-  sm: 'px-3 py-1.5 text-xs rounded-lg gap-1.5',
-  md: 'px-4 py-2.5 text-sm rounded-xl gap-2',
+  sm: 'min-h-[34px] px-3 py-1.5 text-xs rounded-lg gap-1.5',
+  md: 'min-h-[42px] px-4 py-2 text-sm rounded-xl gap-2',
 };
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(

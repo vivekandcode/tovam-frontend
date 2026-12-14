@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useRef, useState, type FormEvent, type KeyboardEvent } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
 import { Link, useSearchParams } from 'react-router';
 import {
   AudioLines,
@@ -28,6 +29,9 @@ import { QuotaProgressCircle } from '../llms/QuotaProgressCircle';
 import { getPrimaryRemainingPercentage } from '../llms/quota.utils';
 import { useLlms } from '../llms/useLlms';
 import {
+  conversationKeys,
+} from './assistant.api';
+import {
   useConversation,
   useConversations,
   useDeleteConversation,
@@ -40,7 +44,10 @@ import { VoiceTalkModal } from './VoiceTalkModal';
 export function AssistantPage() {
   const [searchParams, setSearchParams] = useSearchParams();
   const { showToast } = useToast();
+  const queryClient = useQueryClient();
   const messagesEndRef = useRef<HTMLDivElement>(null);
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const streamConversationIdRef = useRef<string | null>(null);
 
   const selectedConversationId = searchParams.get('c');
   const [prompt, setPrompt] = useState('');
@@ -139,9 +146,17 @@ export function AssistantPage() {
     }
   }
 
+  function handleCancelStream() {
+    abortControllerRef.current?.abort();
+  }
+
   async function submitMessage() {
     const trimmed = prompt.trim();
     if (!trimmed || sendChatMutation.isPending) return;
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+    streamConversationIdRef.current = selectedConversationId;
 
     setPrompt('');
     setPendingUserMessage(trimmed);
@@ -157,8 +172,10 @@ export function AssistantPage() {
           aiModelId: temporaryModelId || undefined,
         },
         handlers: {
+          signal: controller.signal,
           onMeta: (meta) => {
             setStreamingModel(meta.model);
+            streamConversationIdRef.current = meta.conversationId;
           },
           onStatus: (tool) => {
             setStreamingStatus(`Running ${tool}...`);
@@ -180,12 +197,36 @@ export function AssistantPage() {
         );
       }
     } catch (error) {
-      setPrompt(trimmed);
-      showToast(
-        error instanceof Error ? error.message : 'Assistant request failed',
-        'error',
-      );
+      const wasAborted =
+        controller.signal.aborted ||
+        (error instanceof DOMException && error.name === 'AbortError');
+      if (wasAborted) {
+        const targetConversationId =
+          selectedConversationId ?? streamConversationIdRef.current;
+        if (!selectedConversationId && targetConversationId) {
+          selectConversation(targetConversationId);
+        }
+        // Give the backend a moment to finish persisting the partial assistant reply.
+        await new Promise((resolve) => setTimeout(resolve, 150));
+        await Promise.all([
+          queryClient.invalidateQueries({ queryKey: conversationKeys.lists() }),
+          ...(targetConversationId
+            ? [
+                queryClient.invalidateQueries({
+                  queryKey: conversationKeys.detail(targetConversationId),
+                }),
+              ]
+            : []),
+        ]);
+      } else {
+        setPrompt(trimmed);
+        showToast(
+          error instanceof Error ? error.message : 'Assistant request failed',
+          'error',
+        );
+      }
     } finally {
+      abortControllerRef.current = null;
       setPendingUserMessage(null);
       setStreamingReply('');
       setStreamingStatus(null);
@@ -472,11 +513,13 @@ export function AssistantPage() {
                 disabled={llms.length === 0 || sendChatMutation.isPending}
               />
             </div>
-            <QuotaProgressCircle
-              percentage={selectedRemainingPct}
-              size={35}
-              strokeWidth={2.5}
-            />
+            <div className="flex h-[42px] shrink-0 items-center">
+              <QuotaProgressCircle
+                percentage={selectedRemainingPct}
+                size={36}
+                strokeWidth={2.5}
+              />
+            </div>
             {dictation.isSupported && (
               <Button
                 type="button"
@@ -500,21 +543,33 @@ export function AssistantPage() {
                     ? dictation.stopRecording()
                     : dictation.startRecording()
                 }
-                className="px-3"
+                className="h-[42px] w-[42px] shrink-0 px-0 py-0"
               >
-                {dictation.isRecording ? <Square size={15} /> : <Mic size={15} />}
+                {dictation.isRecording ? <Square size={18} /> : <Mic size={20} />}
               </Button>
             )}
-            <Button
-              type="submit"
-              aria-label="Send message"
-              loading={sendChatMutation.isPending}
-              disabled={llms.length === 0 || !prompt.trim()}
-              leftIcon={<Send size={15} />}
-              className="gap-0 px-3 sm:gap-2 sm:px-4"
-            >
-              <span className="hidden sm:inline">Send</span>
-            </Button>
+            {sendChatMutation.isPending ? (
+              <Button
+                type="button"
+                variant="danger"
+                aria-label="Cancel response"
+                onClick={handleCancelStream}
+                leftIcon={<Square size={14} className="fill-current" />}
+                className="h-[42px] shrink-0 gap-0 px-3 sm:gap-2 sm:px-4"
+              >
+                <span className="hidden sm:inline">Cancel</span>
+              </Button>
+            ) : (
+              <Button
+                type="submit"
+                aria-label="Send message"
+                disabled={llms.length === 0 || !prompt.trim()}
+                leftIcon={<Send size={15} />}
+                className="h-[42px] shrink-0 gap-0 px-3 sm:gap-2 sm:px-4"
+              >
+                <span className="hidden sm:inline">Send</span>
+              </Button>
+            )}
           </div>
         </form>
       </section>

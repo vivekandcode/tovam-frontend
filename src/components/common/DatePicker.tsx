@@ -114,7 +114,7 @@ export const DatePicker = forwardRef<HTMLInputElement, DatePickerProps>(
                 aria-label={ariaLabel}
                 aria-invalid={error ? 'true' : undefined}
                 aria-describedby={describedBy}
-                className={`w-full rounded-xl border bg-surface-input py-2.5 pr-9 pl-10 text-sm text-text outline-none transition placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`min-h-[42px] w-full rounded-xl border bg-surface-input py-2 pr-9 pl-10 text-sm leading-5 text-text outline-none transition placeholder:text-text-muted disabled:cursor-not-allowed disabled:opacity-50 ${
                   error
                     ? 'border-rose-400/70 focus:border-rose-400'
                     : 'border-border focus:border-primary-hover'
