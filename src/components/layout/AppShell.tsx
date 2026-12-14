@@ -1,19 +1,25 @@
 import { useEffect, useRef, useState } from 'react';
-import { NavLink, Outlet, useNavigate } from 'react-router';
+import { NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import {
   Bell,
   Bot,
+  ChevronDown,
+  ChevronRight,
   Cpu,
   LayoutDashboard,
+  ListOrdered,
   ListTodo,
   LogOut,
   Menu,
   ScrollText,
   Settings,
+  ShieldCheck,
   User,
+  Users,
   Wallet,
   X,
 } from 'lucide-react';
+import { PERMISSIONS, hasAnyPermission, hasPermission } from '../../lib/permissions';
 import { useCurrentUser, useLogout } from '../../features/auth/useAuth';
 import { useUnreadNotificationCount } from '../../features/notifications/useNotifications';
 import { Button, ThemeToggle } from '../common';
@@ -22,7 +28,8 @@ const navItems = [
   { to: '/', label: 'Overview', icon: LayoutDashboard, end: true },
   { to: '/tasks', label: 'Tasks', icon: ListTodo, end: false },
   { to: '/expenses', label: 'Expenses', icon: Wallet, end: false },
-  { to: '/llms', label: 'LLMs', icon: Cpu, end: false },
+  { to: '/llm-providers', label: 'LLM Providers', icon: Cpu, end: false },
+  { to: '/fallback-chain', label: 'Fallback Chain', icon: ListOrdered, end: false },
   { to: '/assistant', label: 'AI Assistant', icon: Bot, end: false },
   { to: '/api-logs', label: 'API Logs', icon: ScrollText, end: false },
   { to: '/notifications', label: 'Notifications', icon: Bell, end: false },
@@ -34,11 +41,30 @@ export function AppShell() {
   const [profileMenuOpen, setProfileMenuOpen] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const navigate = useNavigate();
+  const location = useLocation();
   const currentUserQuery = useCurrentUser();
   const unreadQuery = useUnreadNotificationCount();
   const logout = useLogout();
   const user = currentUserQuery.data;
   const unreadCount = unreadQuery.data?.count ?? 0;
+  const canReadRoles = hasPermission(user, PERMISSIONS.ROLES_READ);
+  const canReadUsers = hasPermission(user, PERMISSIONS.USERS_READ);
+  const canManageApp = hasAnyPermission(user, [
+    PERMISSIONS.ROLES_READ,
+    PERMISSIONS.USERS_READ,
+  ]);
+  const [adminOpen, setAdminOpen] = useState(
+    location.pathname.startsWith('/admin'),
+  );
+
+  const adminSubItems = [
+    ...(canReadRoles
+      ? [{ to: '/admin/roles', label: 'Roles', icon: ShieldCheck }]
+      : []),
+    ...(canReadUsers
+      ? [{ to: '/admin/users', label: 'Users', icon: Users }]
+      : []),
+  ];
 
   useEffect(() => {
     if (!profileMenuOpen) return;
@@ -55,7 +81,7 @@ export function AppShell() {
   }, [profileMenuOpen]);
 
   return (
-    <div className="min-h-screen bg-bg text-text">
+    <div className="min-h-screen overflow-x-hidden bg-bg text-text">
       <div className="flex min-h-screen w-full flex-col lg:flex-row">
         {/* Desktop Sidebar */}
         <aside className="hidden w-64 shrink-0 border-r border-border bg-surface p-5 lg:flex lg:flex-col">
@@ -94,6 +120,51 @@ export function AppShell() {
                 </NavLink>
               );
             })}
+
+            {canManageApp && (
+              <div className="pt-1">
+                <button
+                  type="button"
+                  onClick={() => setAdminOpen((prev) => !prev)}
+                  aria-expanded={adminOpen}
+                  className={`flex w-full items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-sm font-medium transition ${
+                    location.pathname.startsWith('/admin')
+                      ? 'text-text'
+                      : 'text-text-muted hover:bg-surface-hover hover:text-text'
+                  }`}
+                >
+                  <span className="flex items-center gap-3">
+                    <ShieldCheck size={18} aria-hidden="true" />
+                    Admin
+                  </span>
+                  {adminOpen ? <ChevronDown size={15} /> : <ChevronRight size={15} />}
+                </button>
+
+                {adminOpen && (
+                  <div className="mt-1 space-y-1 pl-4">
+                    {adminSubItems.map((sub) => {
+                      const SubIcon = sub.icon;
+                      return (
+                        <NavLink
+                          key={sub.to}
+                          to={sub.to}
+                          className={({ isActive }) =>
+                            `flex items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium transition ${
+                              isActive
+                                ? 'bg-primary/15 text-primary-subtle'
+                                : 'text-text-muted hover:bg-surface-hover hover:text-text'
+                            }`
+                          }
+                        >
+                          <SubIcon size={15} aria-hidden="true" />
+                          {sub.label}
+                        </NavLink>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
+            )}
           </nav>
 
           <p className="px-2 text-xs text-text-muted">
@@ -209,10 +280,38 @@ export function AppShell() {
                   </NavLink>
                 );
               })}
+
+              {canManageApp && (
+                <div className="space-y-1 pt-1">
+                  <p className="px-3.5 py-1 text-[11px] font-semibold uppercase tracking-wider text-text-muted">
+                    Admin
+                  </p>
+                  {adminSubItems.map((sub) => {
+                    const SubIcon = sub.icon;
+                    return (
+                      <NavLink
+                        key={sub.to}
+                        to={sub.to}
+                        onClick={() => setMobileMenuOpen(false)}
+                        className={({ isActive }) =>
+                          `flex items-center gap-3 rounded-xl px-3.5 py-2 text-sm font-medium transition ${
+                            isActive
+                              ? 'bg-primary/15 text-primary-subtle'
+                              : 'text-text-muted hover:bg-surface-hover hover:text-text'
+                          }`
+                        }
+                      >
+                        <SubIcon size={16} aria-hidden="true" />
+                        {sub.label}
+                      </NavLink>
+                    );
+                  })}
+                </div>
+              )}
             </nav>
           )}
 
-          <main className="flex-1 px-2 py-2.5 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
+          <main className="min-w-0 flex-1 px-3 py-4 sm:px-6 sm:py-6 lg:px-8 lg:py-8">
             <Outlet />
           </main>
         </div>

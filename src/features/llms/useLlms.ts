@@ -1,23 +1,29 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
-  CreateLlmConfigInput,
+  CreateProviderConnectionInput,
   DiscoverModelsInput,
   TestConnectionInput,
-  UpdateLlmConfigInput,
+  UpdateAiModelInput,
+  UpdateProviderConnectionInput,
 } from '../../types/llm';
 import {
   activateLlm,
-  createLlm,
+  createProviderConnection,
   deleteLlm,
+  deleteProviderConnection,
   discoverModels,
+  discoverProviderModelsById,
   getAiProviders,
   getLlm,
   getLlms,
+  getProviderConnection,
+  getProviderConnections,
   llmKeys,
   refreshLlmQuota,
   reorderLlms,
   testLlmConnection,
   updateLlm,
+  updateProviderConnection,
 } from './llms.api';
 
 export function useAiProviders() {
@@ -34,9 +40,67 @@ export function useDiscoverModels() {
   });
 }
 
+export function useDiscoverProviderModelsById() {
+  return useMutation({
+    mutationFn: (providerId: string) => discoverProviderModelsById(providerId),
+  });
+}
+
 export function useTestLlmConnection() {
   return useMutation({
     mutationFn: (input: TestConnectionInput) => testLlmConnection(input),
+  });
+}
+
+export function useProviderConnections() {
+  return useQuery({
+    queryKey: llmKeys.connections(),
+    queryFn: getProviderConnections,
+  });
+}
+
+export function useProviderConnection(id: string | undefined) {
+  return useQuery({
+    queryKey: llmKeys.connectionDetail(id ?? ''),
+    queryFn: () => getProviderConnection(id!),
+    enabled: Boolean(id),
+  });
+}
+
+export function useCreateProviderConnection() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: CreateProviderConnectionInput) =>
+      createProviderConnection(input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: llmKeys.all }),
+  });
+}
+
+export function useUpdateProviderConnection() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      id,
+      input,
+    }: {
+      id: string;
+      input: UpdateProviderConnectionInput;
+    }) => updateProviderConnection(id, input),
+    onSuccess: (_data, variables) =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: llmKeys.all }),
+        queryClient.invalidateQueries({
+          queryKey: llmKeys.connectionDetail(variables.id),
+        }),
+      ]),
+  });
+}
+
+export function useDeleteProviderConnection() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => deleteProviderConnection(id),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: llmKeys.all }),
   });
 }
 
@@ -52,18 +116,10 @@ export function useLlm(id: string | undefined) {
   });
 }
 
-export function useCreateLlm() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (input: CreateLlmConfigInput) => createLlm(input),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: llmKeys.all }),
-  });
-}
-
 export function useUpdateLlm() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: ({ id, input }: { id: string; input: UpdateLlmConfigInput }) =>
+    mutationFn: ({ id, input }: { id: string; input: UpdateAiModelInput }) =>
       updateLlm(id, input),
     onSuccess: (_data, variables) =>
       Promise.all([

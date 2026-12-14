@@ -1,6 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { AudioLines, Loader2, Mic, Square, Volume2, VolumeX } from 'lucide-react';
-import { Button, Checkbox, Modal, Select, useToast } from '../../components/common';
+import {
+  Button,
+  Checkbox,
+  MarkdownMessage,
+  Modal,
+  Select,
+  useToast,
+} from '../../components/common';
 import type { AiChatResponse } from '../../types/assistant';
 import { useSpeechSynthesis } from './useSpeechSynthesis';
 import { useVoiceInput, type VoiceEnginePreference } from './useVoiceInput';
@@ -168,9 +175,10 @@ export function VoiceTalkModal({
                   <p className="text-[11px] font-semibold uppercase tracking-wide text-primary-soft">
                     Assistant replied
                   </p>
-                  <p className="mt-0.5 whitespace-pre-wrap text-text-secondary">
-                    {lastAiReply}
-                  </p>
+                  <MarkdownMessage
+                    content={lastAiReply}
+                    className="mt-1 text-text-secondary"
+                  />
                 </div>
               )}
             </>
@@ -189,10 +197,7 @@ export function VoiceTalkModal({
               <span className="truncate">{statusLabel}</span>
             </div>
 
-            <div className="relative flex h-14 w-14 shrink-0 items-center justify-center">
-              {(voiceInput.isRecording || speech.isSpeaking) && (
-                <span className="absolute inset-0 animate-ping rounded-full bg-primary/20" />
-              )}
+            <div className="relative flex h-12 w-12 shrink-0 items-center justify-center">
               <Button
                 type="button"
                 onClick={handlePrimaryAction}
@@ -204,21 +209,27 @@ export function VoiceTalkModal({
                       ? 'Stop recording and send'
                       : 'Start talking'
                 }
-                className={`relative h-12 w-12 rounded-full p-0 shadow-md ${voiceInput.isRecording
+                className={`relative h-12 w-12 overflow-hidden rounded-full p-0 shadow-md ${voiceInput.isRecording
                     ? 'bg-rose-600 hover:bg-rose-500'
                     : speech.isSpeaking
                       ? 'bg-amber-600 hover:bg-amber-500'
                       : ''
                   }`}
               >
+                {(voiceInput.isRecording || speech.isSpeaking) && (
+                  <span
+                    aria-hidden="true"
+                    className="pointer-events-none absolute inset-0 animate-pulse rounded-full bg-white/20"
+                  />
+                )}
                 {isBusy ? (
-                  <Loader2 size={20} className="animate-spin" />
+                  <Loader2 size={20} className="relative animate-spin" />
                 ) : speech.isSpeaking ? (
-                  <VolumeX size={20} />
+                  <VolumeX size={20} className="relative animate-pulse" />
                 ) : voiceInput.isRecording ? (
-                  <Square size={18} />
+                  <Square size={18} className="relative animate-pulse" />
                 ) : (
-                  <Mic size={20} />
+                  <Mic size={20} className="relative" />
                 )}
               </Button>
             </div>

@@ -15,7 +15,7 @@ export function LlmDetailModal({ llm, onClose }: LlmDetailModalProps) {
     <Modal
       open={Boolean(llm)}
       onClose={onClose}
-      title={llm?.label || llm?.model || 'LLM Details'}
+      title={llm?.displayName || llm?.label || llm?.model || 'LLM Details'}
       description={llm ? `${llm.provider} · ${llm.model}` : undefined}
       size="lg"
       footer={

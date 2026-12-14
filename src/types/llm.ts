@@ -68,13 +68,18 @@ export interface QuotaSnapshot {
 export interface LlmConfig {
   id: string;
   userId: string;
+  providerConfigId: string;
   provider: AiProvider;
-  label: string | null;
-  model: string;
+  providerLabel: string | null;
+  label?: string | null;
   baseUrl: string | null;
   apiFormat: AiApiFormat;
   keyHint: string;
+  providerEnabled: boolean;
+  model: string;
+  displayName: string | null;
   isActive: boolean;
+  isEnabled: boolean;
   priority: number;
   capabilities?: {
     tools?: boolean;
@@ -86,24 +91,50 @@ export interface LlmConfig {
   updatedAt: string;
 }
 
-export interface CreateLlmConfigInput {
-  provider: AiProvider;
+export interface ProviderModelSelection {
   model: string;
-  apiKey?: string;
-  baseUrl?: string;
-  apiFormat?: AiApiFormat;
-  label?: string;
-  isActive?: boolean;
-  priority?: number;
+  displayName?: string;
 }
 
-export interface UpdateLlmConfigInput {
-  provider?: AiProvider;
-  model?: string;
+export interface ProviderConnection {
+  id: string;
+  userId: string;
+  provider: AiProvider;
+  label: string | null;
+  baseUrl: string | null;
+  apiFormat: AiApiFormat;
+  keyHint: string;
+  isEnabled: boolean;
+  quotaSnapshot?: QuotaSnapshot | null;
+  quotaUpdatedAt?: string | null;
+  models: LlmConfig[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateProviderConnectionInput {
+  provider: AiProvider;
+  label?: string;
   apiKey?: string;
   baseUrl?: string;
   apiFormat?: AiApiFormat;
+  isEnabled?: boolean;
+  models?: ProviderModelSelection[];
+}
+
+export interface UpdateProviderConnectionInput {
+  provider?: AiProvider;
   label?: string;
+  apiKey?: string;
+  baseUrl?: string;
+  apiFormat?: AiApiFormat;
+  isEnabled?: boolean;
+  models?: ProviderModelSelection[];
+}
+
+export interface UpdateAiModelInput {
+  displayName?: string;
   isActive?: boolean;
+  isEnabled?: boolean;
   priority?: number;
 }

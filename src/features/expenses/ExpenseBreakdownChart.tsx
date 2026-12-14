@@ -64,8 +64,8 @@ export function ExpenseBreakdownChart({
   }
 
   return (
-    <div className="grid items-center gap-4 sm:grid-cols-[200px_1fr]">
-      <div className="h-48 w-full">
+    <div className="grid min-w-0 items-center gap-4 sm:grid-cols-[200px_1fr]">
+      <div className="h-48 w-full min-w-0 overflow-hidden">
         <ResponsiveContainer width="100%" height="100%">
           <PieChart>
             <Pie
@@ -98,7 +98,7 @@ export function ExpenseBreakdownChart({
         </ResponsiveContainer>
       </div>
 
-      <ul className="space-y-2 text-sm">
+      <ul className="min-w-0 space-y-2 text-sm">
         {slices.map((slice) => {
           const pct = total > 0 ? Math.round((slice.value / total) * 100) : 0;
           return (

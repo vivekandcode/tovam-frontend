@@ -9,6 +9,7 @@ export interface Conversation {
   title: string;
   status: ConversationStatus;
   aiProviderConfigId: string | null;
+  aiModelId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -42,17 +43,20 @@ export interface UpdateConversationInput {
   title?: string;
   status?: ConversationStatus;
   aiProviderConfigId?: string;
+  aiModelId?: string;
 }
 
 export interface AiChatInput {
   message: string;
   conversationId?: string;
+  aiModelId?: string;
   aiProviderConfigId?: string;
 }
 
 export interface AiChatResponse {
   conversationId: string;
   aiProviderConfigId: string;
+  aiModelId?: string;
   provider: string;
   model: string;
   reply: string;

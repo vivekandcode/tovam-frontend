@@ -4,6 +4,7 @@ import {
   forgotPassword,
   getMe,
   login,
+  register,
   resetPassword,
 } from './auth.api';
 import {
@@ -14,6 +15,7 @@ import {
 import type {
   ForgotPasswordInput,
   LoginInput,
+  RegisterInput,
   ResetPasswordInput,
 } from '../../types/auth';
 
@@ -24,6 +26,17 @@ export function useCurrentUser() {
     queryFn: getMe,
     enabled: hasToken,
     retry: false,
+  });
+}
+
+export function useRegister() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: RegisterInput) => register(input),
+    onSuccess: (data) => {
+      setAccessToken(data.accessToken);
+      queryClient.setQueryData(authKeys.me(), data.user);
+    },
   });
 }
 
