@@ -5,6 +5,7 @@ import type {
   ForgotPasswordInput,
   LoginInput,
   MessageResponse,
+  RegisterInput,
   ResetPasswordInput,
 } from '../../types/auth';
 
@@ -12,6 +13,12 @@ export const authKeys = {
   all: ['auth'] as const,
   me: () => [...authKeys.all, 'me'] as const,
 };
+
+export const register = (input: RegisterInput) =>
+  apiRequest<AuthResponse>('/auth/register', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  });
 
 export const login = (input: LoginInput) =>
   apiRequest<AuthResponse>('/auth/login', {

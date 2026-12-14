@@ -70,7 +70,7 @@ export function DashboardPage() {
       </section>
 
       <div className="grid gap-6 lg:grid-cols-2">
-        <section className="rounded-2xl border border-border bg-surface-card p-5 sm:p-6">
+        <section className="min-w-0 rounded-2xl border border-border bg-surface-card p-4 sm:p-6">
         <div className="mb-5 flex items-center justify-between gap-3">
           <div>
             <h2 className="text-lg font-semibold">Up next</h2>
@@ -134,9 +134,9 @@ export function DashboardPage() {
         )}
         </section>
 
-        <section className="rounded-2xl border border-border bg-surface-card p-5 sm:p-6">
+        <section className="min-w-0 rounded-2xl border border-border bg-surface-card p-4 sm:p-6">
           <div className="mb-5 flex items-center justify-between gap-3">
-            <div>
+            <div className="min-w-0">
               <h2 className="text-lg font-semibold">This month expenses</h2>
               <p className="mt-0.5 text-sm text-text-muted">
                 Spending breakdown by expense type ({formatCurrency(monthExpenseTotal, currency)}).
@@ -199,12 +199,12 @@ function StatCard({
   helper?: string;
 }) {
   return (
-    <div className="rounded-2xl border border-border bg-surface-card p-4">
+    <div className="min-w-0 rounded-2xl border border-border bg-surface-card p-4">
       <div className="mb-3 flex items-center gap-2 text-text-muted">
         {icon}
-        <span className="text-sm">{label}</span>
+        <span className="truncate text-sm">{label}</span>
       </div>
-      <p className="text-3xl font-semibold tracking-tight">{value}</p>
+      <p className="truncate text-2xl font-semibold tracking-tight sm:text-3xl">{value}</p>
       {helper && (
         <p className="mt-1 text-xs font-medium text-text-muted tabular-nums">
           {helper}

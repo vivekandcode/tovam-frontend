@@ -1,10 +1,25 @@
+export interface AuthRoleSummary {
+  id: string;
+  name: string;
+  isRoot: boolean;
+}
+
 export interface AuthUser {
   id: string;
   name: string;
   email: string;
   isActive?: boolean;
+  roleId?: string | null;
+  role?: AuthRoleSummary | null;
+  permissions?: string[];
   createdAt?: string;
   updatedAt?: string;
+}
+
+export interface RegisterInput {
+  name: string;
+  email: string;
+  password: string;
 }
 
 export interface AuthResponse {

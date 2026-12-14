@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { CheckCircle2, Eye, EyeOff, PlugZap, XCircle } from 'lucide-react';
-import { Controller, useForm } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
+import { z } from 'zod';
 import {
   Button,
   Checkbox,
@@ -12,22 +13,87 @@ import {
   scrollToFirstError,
 } from '../../components/common';
 import { ApiError } from '../../lib/api';
-import type { DiscoveredModel } from '../../types/llm';
-import { ModelSelector } from './ModelSelector';
-import { buildLlmFormSchema, type LlmFormValues } from './schema';
+import type { DiscoveredModel, ProviderModelSelection } from '../../types/llm';
+import { MultiModelSelector } from './MultiModelSelector';
+import { apiFormatValues, providerValues } from './schema';
 import {
   useAiProviders,
   useDiscoverModels,
+  useDiscoverProviderModelsById,
   useTestLlmConnection,
 } from './useLlms';
 
-export interface LlmFormProps {
+function buildProviderFormSchema(
+  mode: 'create' | 'edit',
+  requiresApiKey: boolean,
+) {
+  return z.object({
+    provider: z.enum(providerValues, {
+      message: 'Provider is required',
+    }),
+    label: z
+      .string()
+      .trim()
+      .max(100, 'Label must be 100 characters or fewer')
+      .optional()
+      .or(z.literal('')),
+    apiKey: z
+      .string()
+      .trim()
+      .max(512, 'API key must be 512 characters or fewer')
+      .refine(
+        (value) => {
+          if (mode === 'create' && requiresApiKey) {
+            return value.length >= 8;
+          }
+          if (value.length > 0) {
+            return value.length >= 8;
+          }
+          return true;
+        },
+        { message: 'API key must be at least 8 characters' },
+      ),
+    baseUrl: z
+      .string()
+      .trim()
+      .max(255, 'Base URL must be 255 characters or fewer')
+      .refine(
+        (value) => {
+          if (!value) return true;
+          try {
+            const parsed = new URL(value);
+            return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+          } catch {
+            return false;
+          }
+        },
+        { message: 'Base URL must be a valid http:// or https:// URL' },
+      )
+      .optional()
+      .or(z.literal('')),
+    apiFormat: z.enum(apiFormatValues),
+    isEnabled: z.boolean(),
+  });
+}
+
+export interface ProviderFormSubmitValues {
+  provider: (typeof providerValues)[number];
+  label?: string;
+  apiKey: string;
+  baseUrl?: string;
+  apiFormat: (typeof apiFormatValues)[number];
+  isEnabled: boolean;
+  models: ProviderModelSelection[];
+}
+
+export interface ProviderFormProps {
   mode: 'create' | 'edit';
-  defaultValues?: Partial<LlmFormValues>;
+  providerId?: string;
+  defaultValues?: Partial<Omit<ProviderFormSubmitValues, 'apiKey'>>;
   keyHint?: string;
   isSubmitting?: boolean;
   serverError?: Error | null;
-  onSubmit: (values: LlmFormValues) => void | Promise<void>;
+  onSubmit: (values: ProviderFormSubmitValues) => void | Promise<void>;
   onCancel: () => void;
 }
 
@@ -37,17 +103,22 @@ const allApiFormatOptions = [
   { label: 'Anthropic Native', value: 'ANTHROPIC' },
 ];
 
-export function LlmForm({
+export function ProviderForm({
   mode,
+  providerId,
   defaultValues,
   keyHint,
   isSubmitting = false,
   serverError,
   onSubmit,
   onCancel,
-}: LlmFormProps) {
+}: ProviderFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   const [showApiKey, setShowApiKey] = useState(false);
+  const [selectedModels, setSelectedModels] = useState<ProviderModelSelection[]>(
+    defaultValues?.models ?? [],
+  );
+  const [modelsError, setModelsError] = useState<string | undefined>(undefined);
   const [discoveredModels, setDiscoveredModels] = useState<DiscoveredModel[]>([]);
   const [discoveryError, setDiscoveryError] = useState<string | null>(null);
   const [connectionFeedback, setConnectionFeedback] = useState<{
@@ -57,13 +128,13 @@ export function LlmForm({
 
   const providersQuery = useAiProviders();
   const discoverMutation = useDiscoverModels();
+  const discoverByIdMutation = useDiscoverProviderModelsById();
   const testConnectionMutation = useTestLlmConnection();
 
   const providers = providersQuery.data ?? [];
-
   const [selectedProviderKey, setSelectedProviderKey] = useState<
-    LlmFormValues['provider']
-  >(defaultValues?.provider ?? 'gemini');
+    (typeof providerValues)[number]
+  >(defaultValues?.provider ?? 'groq');
 
   const activeProviderMeta = useMemo(
     () => providers.find((p) => p.provider === selectedProviderKey),
@@ -71,14 +142,12 @@ export function LlmForm({
   );
 
   const requiresApiKey = activeProviderMeta?.requiresApiKey ?? true;
-
   const schema = useMemo(
-    () => buildLlmFormSchema(mode, requiresApiKey),
+    () => buildProviderFormSchema(mode, requiresApiKey),
     [mode, requiresApiKey],
   );
 
   const {
-    control,
     register,
     handleSubmit,
     setError,
@@ -86,23 +155,21 @@ export function LlmForm({
     watch,
     resetField,
     formState: { errors },
-  } = useForm<LlmFormValues>({
+  } = useForm({
     resolver: zodResolver(schema),
     mode: 'onSubmit',
     reValidateMode: 'onChange',
     defaultValues: {
-      provider: defaultValues?.provider ?? 'gemini',
+      provider: defaultValues?.provider ?? ('groq' as const),
       label: defaultValues?.label ?? '',
-      model: defaultValues?.model ?? '',
       apiKey: '',
       baseUrl: defaultValues?.baseUrl ?? '',
-      apiFormat: defaultValues?.apiFormat ?? 'OPENAI_COMPATIBLE',
-      isActive: defaultValues?.isActive ?? false,
+      apiFormat: defaultValues?.apiFormat ?? ('OPENAI_COMPATIBLE' as const),
+      isEnabled: defaultValues?.isEnabled ?? true,
     },
   });
 
   const watchedProvider = watch('provider');
-  const watchedModel = watch('model');
   const watchedApiKey = watch('apiKey');
   const watchedBaseUrl = watch('baseUrl');
 
@@ -110,7 +177,6 @@ export function LlmForm({
     setSelectedProviderKey(watchedProvider);
   }, [watchedProvider]);
 
-  // Auto-populate defaults when providers load in create mode
   useEffect(() => {
     if (mode === 'create' && activeProviderMeta && !watchedBaseUrl) {
       setValue('baseUrl', activeProviderMeta.defaultBaseUrl);
@@ -124,11 +190,10 @@ export function LlmForm({
         if (
           field === 'provider' ||
           field === 'label' ||
-          field === 'model' ||
           field === 'apiKey' ||
           field === 'baseUrl' ||
           field === 'apiFormat' ||
-          field === 'isActive'
+          field === 'isEnabled'
         ) {
           setError(field, { type: 'server', message });
         }
@@ -137,7 +202,7 @@ export function LlmForm({
     }
   }, [serverError, setError]);
 
-  function handleProviderChange(nextProvider: LlmFormValues['provider']) {
+  function handleProviderChange(nextProvider: (typeof providerValues)[number]) {
     setValue('provider', nextProvider, { shouldValidate: true });
     setSelectedProviderKey(nextProvider);
     setDiscoveredModels([]);
@@ -150,7 +215,7 @@ export function LlmForm({
       setValue('baseUrl', meta.defaultBaseUrl);
     }
     if (mode === 'create') {
-      setValue('model', '');
+      setSelectedModels([]);
     }
   }
 
@@ -158,20 +223,26 @@ export function LlmForm({
     setDiscoveryError(null);
     setConnectionFeedback(null);
 
-    if (requiresApiKey && !watchedApiKey.trim()) {
-      setDiscoveryError('Enter your API key first to fetch available models.');
-      return;
-    }
-
     try {
-      const models = await discoverMutation.mutateAsync({
-        provider: watchedProvider,
-        apiKey: watchedApiKey.trim() || undefined,
-        baseUrl: watchedBaseUrl?.trim() || undefined,
-      });
+      let models: DiscoveredModel[];
+      if (mode === 'edit' && providerId && !watchedApiKey.trim()) {
+        models = await discoverByIdMutation.mutateAsync(providerId);
+      } else {
+        if (requiresApiKey && !watchedApiKey.trim()) {
+          setDiscoveryError('Enter your API key first to fetch available models.');
+          return;
+        }
+        models = await discoverMutation.mutateAsync({
+          provider: watchedProvider,
+          apiKey: watchedApiKey.trim() || undefined,
+          baseUrl: watchedBaseUrl?.trim() || undefined,
+        });
+      }
       setDiscoveredModels(models);
       if (models.length === 0) {
-        setDiscoveryError('No models returned by this provider. Enter a model ID manually.');
+        setDiscoveryError(
+          'No models returned by this provider. Add model IDs manually below.',
+        );
       }
     } catch (error) {
       setDiscoveryError(
@@ -182,6 +253,7 @@ export function LlmForm({
 
   async function handleTestConnection() {
     setConnectionFeedback(null);
+    const firstModel = selectedModels[0]?.model;
 
     if (requiresApiKey && !watchedApiKey.trim()) {
       setConnectionFeedback({
@@ -190,11 +262,10 @@ export function LlmForm({
       });
       return;
     }
-
-    if (!watchedModel.trim()) {
+    if (!firstModel) {
       setConnectionFeedback({
         success: false,
-        message: 'Select or enter a model ID before testing the connection.',
+        message: 'Select or add at least one model to test the connection.',
       });
       return;
     }
@@ -204,7 +275,7 @@ export function LlmForm({
         provider: watchedProvider,
         apiKey: watchedApiKey.trim() || undefined,
         baseUrl: watchedBaseUrl?.trim() || undefined,
-        model: watchedModel.trim(),
+        model: firstModel,
       });
       setConnectionFeedback(result);
     } catch (error) {
@@ -238,7 +309,7 @@ export function LlmForm({
     'OPENAI_COMPATIBLE',
   ];
   const apiFormatOptions = allApiFormatOptions.filter((opt) =>
-    allowedFormats.includes(opt.value as LlmFormValues['apiFormat']),
+    allowedFormats.includes(opt.value as (typeof apiFormatValues)[number]),
   );
   const isApiFormatReadOnly = apiFormatOptions.length <= 1;
 
@@ -253,7 +324,15 @@ export function LlmForm({
       noValidate
       onSubmit={handleSubmit(
         async (values) => {
-          await onSubmit(values);
+          if (selectedModels.length === 0) {
+            setModelsError('Select or add at least one model for this provider.');
+            return;
+          }
+          setModelsError(undefined);
+          await onSubmit({
+            ...values,
+            models: selectedModels,
+          });
           resetField('apiKey');
         },
         () => {
@@ -278,38 +357,33 @@ export function LlmForm({
           options={providerOptions}
           error={errors.provider?.message}
           value={watchedProvider}
-          onChange={(value) =>
-            handleProviderChange(value as LlmFormValues['provider'])
+          onChange={(val) =>
+            handleProviderChange(val as (typeof providerValues)[number])
           }
         />
 
-        <Controller
-          control={control}
-          name="apiFormat"
-          render={({ field }) => (
-            <Select
-              label="API Format"
-              required
-              options={apiFormatOptions}
-              disabled={isApiFormatReadOnly}
-              helperText={
-                isApiFormatReadOnly
-                  ? 'Automatically set by the selected provider.'
-                  : 'Choose the API format supported by this provider.'
-              }
-              error={errors.apiFormat?.message}
-              value={field.value}
-              onChange={field.onChange}
-              onBlur={field.onBlur}
-            />
-          )}
+        <Select
+          label="API Format"
+          required
+          options={apiFormatOptions}
+          disabled={isApiFormatReadOnly}
+          value={watch('apiFormat')}
+          onChange={(val) =>
+            setValue('apiFormat', val as (typeof apiFormatValues)[number])
+          }
+          helperText={
+            isApiFormatReadOnly
+              ? 'Automatically set by the selected provider.'
+              : 'Choose the API format supported by this provider.'
+          }
+          error={errors.apiFormat?.message}
         />
       </div>
 
       <Input
-        label="Label"
+        label="Provider Label"
         maxLength={100}
-        placeholder="e.g. My Personal Gemini, Fast Coding Model"
+        placeholder="e.g. Free Groq Account, Personal Gemini"
         error={errors.label?.message}
         {...register('label')}
       />
@@ -332,8 +406,8 @@ export function LlmForm({
             !requiresApiKey
               ? 'API key is optional for local Ollama instances.'
               : mode === 'edit'
-                ? 'Encrypted at rest on the server. Enter a new key only if rotating credentials.'
-                : 'Encrypted at rest on the server and never stored in browser storage.'
+                ? 'Encrypted at rest. Leave blank to keep existing key.'
+                : 'Encrypted at rest on the server and shared across all models under this provider.'
           }
           error={errors.apiKey?.message}
           className="pr-11"
@@ -365,15 +439,20 @@ export function LlmForm({
         {...register('baseUrl')}
       />
 
-      <ModelSelector
-        value={watchedModel}
-        onChange={(modelId) => setValue('model', modelId, { shouldValidate: true })}
-        models={discoveredModels}
+      <MultiModelSelector
+        selectedModels={selectedModels}
+        onChange={(models) => {
+          setSelectedModels(models);
+          if (models.length > 0) setModelsError(undefined);
+        }}
+        discoveredModels={discoveredModels}
         supportsDiscovery={activeProviderMeta?.supportsModelDiscovery ?? true}
-        isDiscovering={discoverMutation.isPending}
+        isDiscovering={
+          discoverMutation.isPending || discoverByIdMutation.isPending
+        }
         discoveryError={discoveryError}
         onFetchModels={() => void handleFetchModels()}
-        error={errors.model?.message}
+        error={modelsError}
       />
 
       {connectionFeedback && (
@@ -395,10 +474,9 @@ export function LlmForm({
       )}
 
       <Checkbox
-        label="Set as active LLM"
-        description="Use this configuration as the default model for AI assistant conversations."
-        error={errors.isActive?.message}
-        {...register('isActive')}
+        label="Enable provider"
+        description="Disabled providers will not be used in chat or the fallback chain."
+        {...register('isEnabled')}
       />
 
       <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border pt-4">
@@ -417,10 +495,11 @@ export function LlmForm({
             Cancel
           </Button>
           <Button type="submit" loading={isSubmitting}>
-            {mode === 'create' ? 'Save LLM' : 'Save changes'}
+            {mode === 'create' ? 'Save Provider' : 'Save changes'}
           </Button>
         </div>
       </div>
     </form>
   );
 }
+

@@ -1,6 +1,12 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import {
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type QueryClient,
+} from '@tanstack/react-query';
 import type {
   AiChatInput,
+  AiChatResponse,
   UpdateConversationInput,
 } from '../../types/assistant';
 import { expenseKeys, expenseTypeKeys } from '../expenses/expenses.api';
@@ -12,7 +18,9 @@ import {
   getConversation,
   getConversations,
   sendAiChat,
+  streamAiChat,
   updateConversation,
+  type AiStreamHandlers,
 } from './assistant.api';
 
 export function useConversations() {
@@ -54,27 +62,43 @@ export function useDeleteConversation() {
   });
 }
 
+function invalidateChatQueries(queryClient: QueryClient, data: AiChatResponse) {
+  const invalidations: Promise<void>[] = [
+    queryClient.invalidateQueries({ queryKey: conversationKeys.lists() }),
+    queryClient.invalidateQueries({
+      queryKey: conversationKeys.detail(data.conversationId),
+    }),
+    queryClient.invalidateQueries({ queryKey: llmKeys.lists() }),
+  ];
+  if (data.executedTools.length > 0) {
+    invalidations.push(
+      queryClient.invalidateQueries({ queryKey: taskKeys.all }),
+      queryClient.invalidateQueries({ queryKey: expenseKeys.all }),
+      queryClient.invalidateQueries({ queryKey: expenseTypeKeys.all }),
+    );
+  }
+  return Promise.all(invalidations);
+}
+
 export function useSendAiChat() {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (input: AiChatInput) => sendAiChat(input),
-    onSuccess: (data) => {
-      const invalidations: Promise<void>[] = [
-        queryClient.invalidateQueries({ queryKey: conversationKeys.lists() }),
-        queryClient.invalidateQueries({
-          queryKey: conversationKeys.detail(data.conversationId),
-        }),
-        queryClient.invalidateQueries({ queryKey: llmKeys.lists() }),
-      ];
-      if (data.executedTools.length > 0) {
-        invalidations.push(
-          queryClient.invalidateQueries({ queryKey: taskKeys.all }),
-          queryClient.invalidateQueries({ queryKey: expenseKeys.all }),
-          queryClient.invalidateQueries({ queryKey: expenseTypeKeys.all }),
-        );
-      }
-      return Promise.all(invalidations);
-    },
+    onSuccess: (data) => invalidateChatQueries(queryClient, data),
+  });
+}
+
+export function useStreamAiChat() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      input,
+      handlers,
+    }: {
+      input: AiChatInput;
+      handlers?: AiStreamHandlers;
+    }) => streamAiChat(input, handlers),
+    onSuccess: (data) => invalidateChatQueries(queryClient, data),
   });
 }
 

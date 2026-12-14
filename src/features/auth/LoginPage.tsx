@@ -105,6 +105,16 @@ export function LoginPage() {
         >
           Sign in
         </Button>
+
+        <p className="pt-1 text-center text-xs text-text-muted">
+          Don&apos;t have an account?{' '}
+          <Link
+            to="/register"
+            className="font-medium text-primary-soft transition hover:text-primary-subtle"
+          >
+            Sign up
+          </Link>
+        </p>
       </form>
     </AuthLayout>
   );

@@ -17,6 +17,7 @@ import {
   ConfirmDialog,
   EmptyState,
   ErrorState,
+  MarkdownMessage,
   Select,
   Spinner,
   Textarea,
@@ -31,6 +32,7 @@ import {
   useConversations,
   useDeleteConversation,
   useSendAiChat,
+  useStreamAiChat,
   useUpdateConversation,
 } from './useAssistant';
 import { useVoiceInput } from './useVoiceInput';
@@ -44,6 +46,9 @@ export function AssistantPage() {
   const selectedConversationId = searchParams.get('c');
   const [prompt, setPrompt] = useState('');
   const [pendingUserMessage, setPendingUserMessage] = useState<string | null>(null);
+  const [streamingReply, setStreamingReply] = useState('');
+  const [streamingStatus, setStreamingStatus] = useState<string | null>(null);
+  const [streamingModel, setStreamingModel] = useState<string | null>(null);
   const [selectedModelId, setSelectedModelId] = useState<string>('');
   const [conversationToDelete, setConversationToDelete] = useState<Conversation | null>(null);
   const [voiceTalkOpen, setVoiceTalkOpen] = useState(false);
@@ -52,7 +57,8 @@ export function AssistantPage() {
   const conversationDetailQuery = useConversation(selectedConversationId);
   const llmsQuery = useLlms();
 
-  const sendChatMutation = useSendAiChat();
+  const sendChatMutation = useStreamAiChat();
+  const voiceChatMutation = useSendAiChat();
   const updateConversationMutation = useUpdateConversation();
   const deleteConversationMutation = useDeleteConversation();
 
@@ -77,25 +83,33 @@ export function AssistantPage() {
   }, [llms]);
 
   useEffect(() => {
-    const convModelId = conversationDetailQuery.data?.conversation.aiProviderConfigId;
+    const convModelId = conversationDetailQuery.data?.conversation.aiModelId;
     if (selectedConversationId && convModelId) {
-      setSelectedModelId(convModelId);
-    } else if (!selectedModelId && defaultLlmId) {
+      const modelExists = llms.length === 0 || llms.some((item) => item.id === convModelId);
+      if (modelExists) {
+        setSelectedModelId(convModelId);
+      } else if (defaultLlmId) {
+        setSelectedModelId(defaultLlmId);
+      }
+    } else if ((!selectedModelId || (llms.length > 0 && !llms.some((item) => item.id === selectedModelId))) && defaultLlmId) {
       setSelectedModelId(defaultLlmId);
     }
   }, [
     selectedConversationId,
-    conversationDetailQuery.data?.conversation.aiProviderConfigId,
+    conversationDetailQuery.data?.conversation.aiModelId,
+    llms,
     defaultLlmId,
     selectedModelId,
   ]);
 
   const modelOptions = useMemo(
     () =>
-      llms.map((llm) => ({
-        value: llm.id,
-        label: `${llm.label ? `${llm.label} (${llm.model})` : llm.model} · ${llm.provider}${llm.isActive ? ' (Default)' : ''}`,
-      })),
+      llms
+        .filter((llm) => llm.isEnabled && llm.providerEnabled)
+        .map((llm) => ({
+          value: llm.id,
+          label: `${llm.displayName || llm.model} · ${llm.providerLabel || llm.provider}${llm.isActive ? ' (Default)' : ''}`,
+        })),
     [llms],
   );
 
@@ -108,7 +122,7 @@ export function AssistantPage() {
 
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [visibleMessages.length, pendingUserMessage]);
+  }, [visibleMessages.length, pendingUserMessage, streamingReply]);
 
   function selectConversation(id: string | null) {
     const next = new URLSearchParams(searchParams);
@@ -129,7 +143,10 @@ export function AssistantPage() {
       try {
         await updateConversationMutation.mutateAsync({
           id: selectedConversationId,
-          input: { aiProviderConfigId: nextModelId },
+          input: {
+            aiModelId: nextModelId,
+            aiProviderConfigId: chosen?.providerConfigId,
+          },
         });
         if (chosen) {
           showToast(`Switched model to ${chosen.label || chosen.model}`, 'info');
@@ -149,12 +166,29 @@ export function AssistantPage() {
 
     setPrompt('');
     setPendingUserMessage(trimmed);
+    setStreamingReply('');
+    setStreamingStatus(null);
+    setStreamingModel(null);
 
     try {
       const response = await sendChatMutation.mutateAsync({
-        message: trimmed,
-        conversationId: selectedConversationId ?? undefined,
-        aiProviderConfigId: selectedModelId || undefined,
+        input: {
+          message: trimmed,
+          conversationId: selectedConversationId ?? undefined,
+          aiModelId: selectedModelId || undefined,
+        },
+        handlers: {
+          onMeta: (meta) => {
+            setStreamingModel(meta.model);
+          },
+          onStatus: (tool) => {
+            setStreamingStatus(`Running ${tool}...`);
+          },
+          onDelta: (delta) => {
+            setStreamingStatus(null);
+            setStreamingReply((prev) => prev + delta);
+          },
+        },
       });
 
       if (!selectedConversationId) {
@@ -174,6 +208,9 @@ export function AssistantPage() {
       );
     } finally {
       setPendingUserMessage(null);
+      setStreamingReply('');
+      setStreamingStatus(null);
+      setStreamingModel(null);
     }
   }
 
@@ -317,9 +354,9 @@ export function AssistantPage() {
                 />
               </div>
             ) : (
-              <Link to="/llms/new">
+              <Link to="/llm-providers/new">
                 <Button variant="secondary" size="sm" leftIcon={<Cpu size={14} />}>
-                  Configure LLM
+                  Configure Provider
                 </Button>
               </Link>
             )}
@@ -361,9 +398,9 @@ export function AssistantPage() {
                 }
                 action={
                   llms.length === 0 ? (
-                    <Link to="/llms/new">
+                    <Link to="/llm-providers/new">
                       <Button size="sm" leftIcon={<Cpu size={14} />}>
-                        Add LLM
+                        Add Provider
                       </Button>
                     </Link>
                   ) : undefined
@@ -388,7 +425,11 @@ export function AssistantPage() {
                   <span className="font-mono text-[11px]">{msg.model}</span>
                 )}
               </div>
-              <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+              {msg.role === 'ASSISTANT' ? (
+                <MarkdownMessage content={msg.content ?? ''} />
+              ) : (
+                <p className="whitespace-pre-wrap break-words">{msg.content}</p>
+              )}
             </div>
           ))}
 
@@ -400,12 +441,29 @@ export function AssistantPage() {
                 </p>
                 <p className="whitespace-pre-wrap break-words">{pendingUserMessage}</p>
               </div>
-              <div className="mr-2 rounded-xl border border-border bg-surface-hover px-3 py-2.5 text-sm text-text-muted sm:mr-8 sm:px-4 sm:py-3">
-                <p className="mb-1 flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wide">
-                  <Sparkles size={12} />
-                  Assistant
-                </p>
-                <p className="animate-pulse">Thinking...</p>
+              <div className="mr-2 rounded-xl border border-border bg-surface-hover px-3 py-2.5 text-sm text-text sm:mr-8 sm:px-4 sm:py-3">
+                <div className="mb-1 flex items-center justify-between gap-2 text-xs text-text-muted">
+                  <span className="flex items-center gap-1.5 font-semibold uppercase tracking-wide">
+                    <Sparkles size={12} />
+                    Assistant
+                  </span>
+                  {streamingModel && (
+                    <span className="font-mono text-[11px]">{streamingModel}</span>
+                  )}
+                </div>
+                {streamingReply ? (
+                  <div>
+                    <MarkdownMessage content={streamingReply} />
+                    <span
+                      aria-hidden="true"
+                      className="mt-1 inline-block h-3.5 w-1.5 animate-pulse rounded-sm bg-primary align-middle"
+                    />
+                  </div>
+                ) : (
+                  <p className="animate-pulse text-text-muted">
+                    {streamingStatus ?? 'Thinking...'}
+                  </p>
+                )}
               </div>
             </>
           )}
@@ -502,10 +560,10 @@ export function AssistantPage() {
         hasWhisperProvider={hasWhisperProvider}
         aiProviderConfigId={selectedModelId || undefined}
         onSendMessage={async (text) => {
-          const response = await sendChatMutation.mutateAsync({
+          const response = await voiceChatMutation.mutateAsync({
             message: text,
             conversationId: selectedConversationId ?? undefined,
-            aiProviderConfigId: selectedModelId || undefined,
+            aiModelId: selectedModelId || undefined,
           });
           if (!selectedConversationId && response.conversationId) {
             selectConversation(response.conversationId);
