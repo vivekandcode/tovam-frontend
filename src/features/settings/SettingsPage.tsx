@@ -3,6 +3,7 @@ import { Save } from 'lucide-react';
 import {
   Button,
   ErrorState,
+  Input,
   Select,
   Spinner,
   useToast,
@@ -17,17 +18,29 @@ export function SettingsPage() {
   const updateMutation = useUpdateSettings();
 
   const [currency, setCurrency] = useState<SupportedCurrency>(DEFAULT_CURRENCY);
+  const [autoSaveDelaySeconds, setAutoSaveDelaySeconds] = useState<string>('2');
 
   useEffect(() => {
     if (settingsQuery.data?.currency) {
       setCurrency(settingsQuery.data.currency);
     }
-  }, [settingsQuery.data?.currency]);
+    if (typeof settingsQuery.data?.autoSaveDelaySeconds === 'number') {
+      setAutoSaveDelaySeconds(String(settingsQuery.data.autoSaveDelaySeconds));
+    }
+  }, [settingsQuery.data?.currency, settingsQuery.data?.autoSaveDelaySeconds]);
 
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
+    const parsedDelay = Number(autoSaveDelaySeconds);
+    const normalizedDelay = Number.isFinite(parsedDelay)
+      ? Math.max(0, Math.min(60, Math.round(parsedDelay)))
+      : 2;
     try {
-      await updateMutation.mutateAsync({ currency });
+      await updateMutation.mutateAsync({
+        currency,
+        autoSaveDelaySeconds: normalizedDelay,
+      });
+      setAutoSaveDelaySeconds(String(normalizedDelay));
       showToast('Settings saved', 'success');
     } catch (error) {
       showToast(
@@ -73,6 +86,18 @@ export function SettingsPage() {
             onChange={(value) => setCurrency(value as SupportedCurrency)}
             isSearchable
             disabled={updateMutation.isPending}
+          />
+
+          <Input
+            label="Auto-save after (seconds)"
+            type="number"
+            min={0}
+            max={60}
+            step={1}
+            value={autoSaveDelaySeconds}
+            onChange={(event) => setAutoSaveDelaySeconds(event.target.value)}
+            disabled={updateMutation.isPending}
+            helperText="Delay before saving checklist changes automatically (0–60 seconds). Defaults to 2 seconds."
           />
 
           <div className="flex justify-end border-t border-border pt-4">

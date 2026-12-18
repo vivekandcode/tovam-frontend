@@ -7,7 +7,12 @@ export { DataTablePagination, type DataTablePaginationProps } from './DataTableP
 export { ErrorBoundary } from './ErrorBoundary';
 export { FormField, type FormFieldProps } from './FormField';
 export { Input, type InputProps } from './Input';
-export { MarkdownMessage, type MarkdownMessageProps } from './MarkdownMessage';
+export { MarkdownEditor, type MarkdownEditorProps } from './MarkdownEditor';
+export {
+  MarkdownMessage,
+  toggleMarkdownCheckboxAt,
+  type MarkdownMessageProps,
+} from './MarkdownMessage';
 export { Modal, type ModalProps } from './Modal';
 export { scrollToFirstError } from './scrollToFirstError';
 export { Select, type SelectOption, type SelectProps } from './Select';

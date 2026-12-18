@@ -22,6 +22,7 @@ import { SettingsPage } from './features/settings/SettingsPage';
 import { TaskCreatePage } from './features/tasks/TaskCreatePage';
 import { TaskEditPage } from './features/tasks/TaskEditPage';
 import { TasksListPage } from './features/tasks/TasksListPage';
+import { TaskViewPage } from './features/tasks/TaskViewPage';
 
 export default function App() {
   return (
@@ -41,6 +42,7 @@ export default function App() {
                 <Route path="/" element={<DashboardPage />} />
                 <Route path="/tasks" element={<TasksListPage />} />
                 <Route path="/tasks/new" element={<TaskCreatePage />} />
+                <Route path="/tasks/:id" element={<TaskViewPage />} />
                 <Route path="/tasks/:id/edit" element={<TaskEditPage />} />
                 <Route path="/expenses" element={<ExpensesListPage />} />
                 <Route path="/llm-providers" element={<ProvidersListPage />} />

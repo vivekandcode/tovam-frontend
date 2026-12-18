@@ -10,6 +10,7 @@ export interface DataTableProps<TData> {
   isLoading?: boolean;
   errorMessage?: string;
   onRetry?: () => void;
+  onRowClick?: (row: TData) => void;
   emptyTitle?: string;
   emptyDescription?: string;
   emptyAction?: ReactNode;
@@ -20,6 +21,7 @@ export function DataTable<TData>({
   isLoading = false,
   errorMessage,
   onRetry,
+  onRowClick,
   emptyTitle = 'No items found',
   emptyDescription,
   emptyAction,
@@ -64,7 +66,24 @@ export function DataTable<TData>({
           {rows.map((row) => (
             <tr
               key={row.id}
-              className="transition hover:bg-surface-hover"
+              onClick={
+                onRowClick
+                  ? (event) => {
+                      const target = event.target as HTMLElement | null;
+                      if (
+                        target?.closest(
+                          'button, a, input, select, textarea, label, [role="button"]',
+                        )
+                      ) {
+                        return;
+                      }
+                      onRowClick(row.original);
+                    }
+                  : undefined
+              }
+              className={`transition hover:bg-surface-hover ${
+                onRowClick ? 'cursor-pointer' : ''
+              }`}
             >
               {row.getVisibleCells().map((cell) => (
                 <td key={cell.id} className="px-4 py-3.5 align-middle">

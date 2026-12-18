@@ -1,6 +1,6 @@
 import type { ColumnDef } from '@tanstack/react-table';
-import { CheckCircle2, Circle, Clock, Pencil, Trash2 } from 'lucide-react';
-import { Button } from '../../components/common';
+import { CheckCircle2, Circle, Clock, Eye, Pencil, Trash2 } from 'lucide-react';
+import { Button, MarkdownMessage, toggleMarkdownCheckboxAt } from '../../components/common';
 import type { Task, TaskStatus } from '../../types/task';
 
 const statusMeta: Record<TaskStatus, { label: string; className: string }> = {
@@ -26,14 +26,18 @@ function formatDate(value: string | null): string {
 }
 
 export interface TaskColumnActions {
+  onView?: (task: Task) => void;
   onToggleStatus: (task: Task) => void;
+  onToggleDescriptionCheckbox?: (task: Task, nextDescription: string) => void;
   onEdit: (task: Task) => void;
   onDelete: (task: Task) => void;
   updatingTaskId?: string | null;
 }
 
 export function getTaskColumns({
+  onView,
   onToggleStatus,
+  onToggleDescriptionCheckbox,
   onEdit,
   onDelete,
   updatingTaskId,
@@ -59,18 +63,34 @@ export function getTaskColumns({
             >
               {isDone ? <CheckCircle2 size={18} /> : <Circle size={18} />}
             </Button>
-            <div className="min-w-0">
-              <p
-                className={`break-words font-medium ${
+            <div className="min-w-0 flex-1">
+              <button
+                type="button"
+                onClick={() => onView?.(task)}
+                className={`block w-full break-words text-left font-medium transition hover:text-primary-soft ${
                   isDone ? 'text-text-muted line-through' : 'text-text'
                 }`}
               >
                 {task.title}
-              </p>
+              </button>
               {task.description && (
-                <p className="mt-0.5 line-clamp-2 break-words text-xs text-text-muted">
-                  {task.description}
-                </p>
+                <div className="mt-1 max-h-20 overflow-hidden text-xs text-text-muted">
+                  <MarkdownMessage
+                    content={task.description}
+                    className="!space-y-1 text-xs"
+                    onToggleCheckbox={
+                      onToggleDescriptionCheckbox
+                        ? (checkboxIndex) => {
+                            const updated = toggleMarkdownCheckboxAt(
+                              task.description ?? '',
+                              checkboxIndex,
+                            );
+                            onToggleDescriptionCheckbox(task, updated);
+                          }
+                        : undefined
+                    }
+                  />
+                </div>
               )}
             </div>
           </div>
@@ -117,6 +137,16 @@ export function getTaskColumns({
         const task = row.original;
         return (
           <div className="flex items-center justify-end gap-1">
+            {onView && (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => onView(task)}
+                aria-label={`View ${task.title}`}
+              >
+                <Eye size={15} />
+              </Button>
+            )}
             <Button
               variant="ghost"
               size="sm"

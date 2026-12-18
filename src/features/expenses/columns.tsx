@@ -1,5 +1,5 @@
-import type { ColumnDef } from '@tanstack/react-table';
-import { Pencil, Trash2 } from 'lucide-react';
+import type { Column, ColumnDef } from '@tanstack/react-table';
+import { ArrowDown, ArrowUp, ArrowUpDown, Pencil, Trash2 } from 'lucide-react';
 import { Button } from '../../components/common';
 import type { Expense } from '../../types/expense';
 import { formatCurrency } from '../settings/currency.utils';
@@ -41,6 +41,32 @@ export function formatAmount(amount: number): string {
   });
 }
 
+function SortableHeader({
+  column,
+  label,
+}: {
+  column: Column<Expense, unknown>;
+  label: string;
+}) {
+  const sorted = column.getIsSorted();
+  return (
+    <button
+      type="button"
+      onClick={() => column.toggleSorting(sorted === 'asc')}
+      className="inline-flex items-center gap-1.5 font-medium uppercase tracking-wider text-text-muted transition hover:text-text"
+    >
+      <span>{label}</span>
+      {sorted === 'asc' ? (
+        <ArrowUp size={13} />
+      ) : sorted === 'desc' ? (
+        <ArrowDown size={13} />
+      ) : (
+        <ArrowUpDown size={13} className="opacity-50" />
+      )}
+    </button>
+  );
+}
+
 export function getExpenseColumns({
   currency,
   onEdit,
@@ -49,7 +75,9 @@ export function getExpenseColumns({
   return [
     {
       accessorKey: 'expenseDate',
-      header: 'Expense Date',
+      header: ({ column }) => (
+        <SortableHeader column={column} label="Expense Date" />
+      ),
       cell: ({ row }) => (
         <span className="whitespace-nowrap font-medium text-text">
           {formatExpenseDate(row.original.expenseDate)}
@@ -58,7 +86,9 @@ export function getExpenseColumns({
     },
     {
       accessorKey: 'description',
-      header: 'Description',
+      header: ({ column }) => (
+        <SortableHeader column={column} label="Description" />
+      ),
       cell: ({ row }) => (
         <div className="max-w-md min-w-0">
           <p className="truncate font-medium text-text" title={row.original.description}>
@@ -69,7 +99,8 @@ export function getExpenseColumns({
     },
     {
       id: 'type',
-      header: 'Type',
+      accessorFn: (row) => row.expenseType?.name ?? row.typeName ?? '',
+      header: ({ column }) => <SortableHeader column={column} label="Type" />,
       cell: ({ row }) => {
         const label = row.original.expenseType?.name ?? row.original.typeName;
         return (
@@ -80,8 +111,9 @@ export function getExpenseColumns({
       },
     },
     {
-      accessorKey: 'amount',
-      header: 'Amount',
+      id: 'amount',
+      accessorFn: (row) => Number(row.convertedAmount ?? row.amount ?? 0),
+      header: ({ column }) => <SortableHeader column={column} label="Amount" />,
       cell: ({ row }) => {
         const itemCurrency = row.original.currency || currency;
         const showConverted =
@@ -103,7 +135,9 @@ export function getExpenseColumns({
     },
     {
       accessorKey: 'createdAt',
-      header: 'Date Added',
+      header: ({ column }) => (
+        <SortableHeader column={column} label="Date Added" />
+      ),
       cell: ({ row }) => (
         <span className="whitespace-nowrap text-xs text-text-muted">
           {formatAddedDate(row.original.createdAt)}

@@ -13,6 +13,13 @@
     "@hookform/resolvers": "^7.0.12",
     "@tanstack/react-query": "^5.66.0",
     "@tanstack/react-table": "^8.21.3",
+    "@tiptap/extension-link": "^3.35.2",
+    "@tiptap/extension-placeholder": "^3.35.2",
+    "@tiptap/extension-task-item": "^3.35.2",
+    "@tiptap/extension-task-list": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/react": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
     "lucide-react": "^0.468.0",
     "react": "^19.0.0",
     "react-datepicker": "^9.1.0",
@@ -23,6 +30,7 @@
     "react-select": "^5.10.2",
     "recharts": "^3.11.3",
     "remark-gfm": "^4.0.1",
+    "tiptap-markdown": "^0.9.0",
     "zod": "^4.6.7"
   },
   "devDependencies": {

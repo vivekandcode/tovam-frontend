@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from 'react';
+import { useRef, useState, type ReactNode } from 'react';
 import { Check, Copy } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
@@ -54,11 +54,40 @@ function CodeBlock({
 export interface MarkdownMessageProps {
   content: string;
   className?: string;
+  onToggleCheckbox?: (checkboxIndex: number, nextChecked: boolean) => void;
 }
 
-export function MarkdownMessage({ content, className = '' }: MarkdownMessageProps) {
+export function toggleMarkdownCheckboxAt(
+  markdown: string,
+  checkboxIndex: number,
+): string {
+  let current = 0;
+  return markdown.replace(
+    /^(\s*(?:[-*+]|\d+\.)\s+\[)([ xX])(\])/gm,
+    (full, prefix: string, mark: string, suffix: string) => {
+      if (current === checkboxIndex) {
+        current += 1;
+        const nextMark = mark === ' ' ? 'x' : ' ';
+        return `${prefix}${nextMark}${suffix}`;
+      }
+      current += 1;
+      return full;
+    },
+  );
+}
+
+export function MarkdownMessage({
+  content,
+  className = '',
+  onToggleCheckbox,
+}: MarkdownMessageProps) {
+  const containerRef = useRef<HTMLDivElement>(null);
+
   return (
-    <div className={`min-w-0 space-y-2 break-words text-sm leading-relaxed ${className}`}>
+    <div
+      ref={containerRef}
+      className={`min-w-0 space-y-2 break-words text-sm leading-relaxed ${className}`}
+    >
       <ReactMarkdown
         remarkPlugins={[remarkGfm]}
         components={{
@@ -78,13 +107,60 @@ export function MarkdownMessage({ content, className = '' }: MarkdownMessageProp
             </h3>
           ),
           p: ({ children }) => <p className="leading-relaxed">{children}</p>,
-          ul: ({ children }) => (
-            <ul className="list-disc space-y-1 pl-5">{children}</ul>
+          ul: ({ className: ulClassName, children }) => (
+            <ul
+              className={
+                ulClassName?.includes('contains-task-list')
+                  ? 'list-none space-y-1 pl-0'
+                  : 'list-disc space-y-1 pl-5'
+              }
+            >
+              {children}
+            </ul>
           ),
           ol: ({ children }) => (
             <ol className="list-decimal space-y-1 pl-5">{children}</ol>
           ),
-          li: ({ children }) => <li className="leading-relaxed">{children}</li>,
+          li: ({ className: liClassName, children }) => (
+            <li
+              className={
+                liClassName?.includes('task-list-item')
+                  ? 'flex items-start gap-1.5 leading-relaxed'
+                  : 'leading-relaxed'
+              }
+            >
+              {children}
+            </li>
+          ),
+          input: ({ type, checked }) => {
+            if (type !== 'checkbox') {
+              return <input type={type} defaultChecked={checked} />;
+            }
+            const isChecked = Boolean(checked);
+            const canToggle = Boolean(onToggleCheckbox);
+            return (
+              <input
+                type="checkbox"
+                checked={isChecked}
+                disabled={!canToggle}
+                onChange={(event) => {
+                  if (!onToggleCheckbox) return;
+                  const checkboxes = containerRef.current?.querySelectorAll(
+                    'input[type="checkbox"]',
+                  );
+                  const idx = checkboxes
+                    ? Array.from(checkboxes).indexOf(event.currentTarget)
+                    : -1;
+                  if (idx >= 0) {
+                    onToggleCheckbox(idx, !isChecked);
+                  }
+                }}
+                className={`mt-0.5 h-3.5 w-3.5 shrink-0 rounded border-border accent-primary align-middle ${
+                  canToggle ? 'cursor-pointer' : 'cursor-default'
+                }`}
+              />
+            );
+          },
           blockquote: ({ children }) => (
             <blockquote className="border-l-2 border-primary/60 pl-3 text-text-secondary italic">
               {children}
