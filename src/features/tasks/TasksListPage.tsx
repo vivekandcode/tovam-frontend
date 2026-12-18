@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router';
 import {
   getCoreRowModel,
@@ -17,6 +17,7 @@ import {
   useToast,
 } from '../../components/common';
 import type { Task, TaskStatus } from '../../types/task';
+import { useSettings } from '../settings/useSettings';
 import { getTaskColumns } from './columns';
 import { useDeleteTask, useTasks, useUpdateTask } from './useTasks';
 
@@ -40,11 +41,43 @@ export function TasksListPage() {
   const [updatingTaskId, setUpdatingTaskId] = useState<string | null>(null);
 
   const tasksQuery = useTasks();
+  const settingsQuery = useSettings();
   const updateMutation = useUpdateTask();
   const deleteMutation = useDeleteTask();
 
+  const autoSaveDelayMs =
+    (settingsQuery.data?.autoSaveDelaySeconds ?? 2) * 1000;
+
+  const [draftDescriptions, setDraftDescriptions] = useState<
+    Record<string, string>
+  >({});
+  const pendingDescriptionsRef = useRef<Record<string, string>>({});
+  const debounceTimersRef = useRef<Record<string, number>>({});
+  const mutateRef = useRef(updateMutation.mutateAsync);
+
+  useEffect(() => {
+    mutateRef.current = updateMutation.mutateAsync;
+  }, [updateMutation.mutateAsync]);
+
+  useEffect(() => {
+    const timers = debounceTimersRef.current;
+    const pendingMap = pendingDescriptionsRef.current;
+    return () => {
+      for (const timerId of Object.values(timers)) {
+        window.clearTimeout(timerId);
+      }
+      for (const [taskId, description] of Object.entries(pendingMap)) {
+        void mutateRef.current({ id: taskId, input: { description } });
+      }
+    };
+  }, []);
+
   const filteredTasks = useMemo(() => {
-    const items = tasksQuery.data ?? [];
+    const items = (tasksQuery.data ?? []).map((task) =>
+      draftDescriptions[task.id] !== undefined
+        ? { ...task, description: draftDescriptions[task.id] }
+        : task,
+    );
     const normalizedSearch = searchQuery.trim().toLowerCase();
 
     return items.filter((task) => {
@@ -55,7 +88,7 @@ export function TasksListPage() {
         (task.description ?? '').toLowerCase().includes(normalizedSearch)
       );
     });
-  }, [tasksQuery.data, statusFilter, searchQuery]);
+  }, [tasksQuery.data, draftDescriptions, statusFilter, searchQuery]);
 
   const pagination: PaginationState = {
     pageIndex: pageParam - 1,
@@ -74,6 +107,11 @@ export function TasksListPage() {
     () =>
       getTaskColumns({
         updatingTaskId,
+        onView: (task) => {
+          navigate(`/tasks/${task.id}`, {
+            state: { returnSearch: searchParams.toString() },
+          });
+        },
         onToggleStatus: async (task) => {
           const nextStatus: TaskStatus = task.status === 'done' ? 'todo' : 'done';
           setUpdatingTaskId(task.id);
@@ -95,6 +133,39 @@ export function TasksListPage() {
             setUpdatingTaskId(null);
           }
         },
+        onToggleDescriptionCheckbox: (task, nextDescription) => {
+          setDraftDescriptions((prev) => ({
+            ...prev,
+            [task.id]: nextDescription,
+          }));
+          pendingDescriptionsRef.current[task.id] = nextDescription;
+
+          const existingTimer = debounceTimersRef.current[task.id];
+          if (existingTimer !== undefined) {
+            window.clearTimeout(existingTimer);
+          }
+
+          debounceTimersRef.current[task.id] = window.setTimeout(async () => {
+            delete debounceTimersRef.current[task.id];
+            const descriptionToSave = pendingDescriptionsRef.current[task.id];
+            if (descriptionToSave === undefined) return;
+            delete pendingDescriptionsRef.current[task.id];
+
+            try {
+              await mutateRef.current({
+                id: task.id,
+                input: { description: descriptionToSave },
+              });
+            } catch (error) {
+              showToast(
+                error instanceof Error
+                  ? error.message
+                  : 'Could not update checklist',
+                'error',
+              );
+            }
+          }, autoSaveDelayMs);
+        },
         onEdit: (task) => {
           navigate(`/tasks/${task.id}/edit`, {
             state: { returnSearch: searchParams.toString() },
@@ -102,7 +173,7 @@ export function TasksListPage() {
         },
         onDelete: (task) => setTaskToDelete(task),
       }),
-    [navigate, searchParams, showToast, updateMutation, updatingTaskId],
+    [autoSaveDelayMs, navigate, searchParams, showToast, updateMutation, updatingTaskId],
   );
 
   const table = useReactTable({
@@ -194,6 +265,11 @@ export function TasksListPage() {
               : undefined
           }
           onRetry={() => void tasksQuery.refetch()}
+          onRowClick={(task) =>
+            navigate(`/tasks/${task.id}`, {
+              state: { returnSearch: searchParams.toString() },
+            })
+          }
           emptyTitle="No tasks match your view"
           emptyDescription="Create a new task or adjust your filters."
           emptyAction={

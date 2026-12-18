@@ -33,6 +33,11 @@ export function Modal({
   const descriptionId = useId();
   const panelRef = useRef<HTMLDivElement>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -42,7 +47,7 @@ export function Modal({
 
     function handleKeyDown(event: KeyboardEvent) {
       if (event.key === 'Escape' && !disableClose) {
-        onClose();
+        onCloseRef.current();
       }
     }
 
@@ -51,7 +56,7 @@ export function Modal({
       document.removeEventListener('keydown', handleKeyDown);
       previousFocusRef.current?.focus();
     };
-  }, [open, disableClose, onClose]);
+  }, [open, disableClose]);
 
   if (!open) return null;
 

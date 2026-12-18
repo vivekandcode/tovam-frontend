@@ -5,8 +5,8 @@ import {
   Button,
   DatePicker,
   Input,
+  MarkdownEditor,
   Select,
-  Textarea,
   scrollToFirstError,
 } from '../../components/common';
 import { ApiError } from '../../lib/api';
@@ -106,12 +106,21 @@ export function TaskForm({
         {...register('title')}
       />
 
-      <Textarea
-        label="Description"
-        rows={4}
-        placeholder="Add context, links, or notes (optional)"
-        error={errors.description?.message}
-        {...register('description')}
+      <Controller
+        control={control}
+        name="description"
+        render={({ field }) => (
+          <MarkdownEditor
+            label="Description"
+            rows={10}
+            maxLength={2000}
+            placeholder="Add context, headings, checklist items, links, or notes (optional)"
+            value={field.value ?? ''}
+            onChange={field.onChange}
+            onBlur={field.onBlur}
+            error={errors.description?.message}
+          />
+        )}
       />
 
       <div className="grid gap-4 sm:grid-cols-2">

@@ -3,8 +3,10 @@ import { useSearchParams } from 'react-router';
 import {
   getCoreRowModel,
   getPaginationRowModel,
+  getSortedRowModel,
   useReactTable,
   type PaginationState,
+  type SortingState,
 } from '@tanstack/react-table';
 import { Plus, Search, Tag } from 'lucide-react';
 import {
@@ -49,6 +51,7 @@ export function ExpensesListPage() {
   const typeParam = searchParams.get('type') ?? 'all';
 
   const [searchQuery, setSearchQuery] = useState('');
+  const [sorting, setSorting] = useState<SortingState>([]);
   const [formModalOpen, setFormModalOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [typesModalOpen, setTypesModalOpen] = useState(false);
@@ -116,8 +119,10 @@ export function ExpensesListPage() {
     columns,
     getRowId: (row) => row.id,
     getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
-    state: { pagination },
+    state: { pagination, sorting },
+    onSortingChange: setSorting,
     onPaginationChange: (updater) => {
       const next =
         typeof updater === 'function' ? updater(pagination) : updater;
@@ -181,7 +186,8 @@ export function ExpensesListPage() {
         </div>
       </div>
 
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <section className="rounded-2xl border border-border bg-surface-card p-5">
+        <div className="mb-5 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <div className="relative lg:col-span-2">
           <Search
             size={16}
@@ -238,7 +244,8 @@ export function ExpensesListPage() {
         }
       />
 
-      {expenses.length > 0 && <DataTablePagination table={table} />}
+        {expenses.length > 0 && <DataTablePagination table={table} />}
+      </section>
 
       {/* Floating + button at bottom right */}
       <Button
